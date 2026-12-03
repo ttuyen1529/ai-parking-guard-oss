@@ -1,0 +1,14 @@
+{
+  "name": "apg-demo-media",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Dựng GIF/MP4 demo và ảnh social preview cho README",
+  "scripts": {
+    "gif": "node record-demo.mjs && node record-demo.mjs --en",
+    "social": "node social-preview.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.57.0"
+  }
+}
