@@ -1,0 +1,47 @@
+{
+  "model": "../models/osnet-x0_25-apg/0.2.0-int8/model.onnx",
+  "day": {
+    "mAP_R1": [
+      0.1607,
+      0.3766
+    ],
+    "cross_cam": {
+      "pos_pairs": 30974,
+      "neg_pairs": 2999116,
+      "tpr@fpr0.01": 0.2295,
+      "thr@fpr0.01": 0.6943,
+      "tpr@fpr0.001": 0.0581,
+      "thr@fpr0.001": 0.7657
+    },
+    "same_cam": {
+      "pos_pairs": 24276,
+      "neg_pairs": 563210,
+      "tpr@fpr0.01": 0.5762,
+      "thr@fpr0.01": 0.7359,
+      "tpr@fpr0.001": 0.4005,
+      "thr@fpr0.001": 0.8021
+    }
+  },
+  "ir_query_vs_day_gallery": {
+    "mAP_R1": [
+      0.1151,
+      0.2627
+    ],
+    "cross_cam": {
+      "pos_pairs": 30974,
+      "neg_pairs": 2999116,
+      "tpr@fpr0.01": 0.1366,
+      "thr@fpr0.01": 0.6904,
+      "tpr@fpr0.001": 0.032,
+      "thr@fpr0.001": 0.7524
+    },
+    "same_cam": {
+      "pos_pairs": 24276,
+      "neg_pairs": 563210,
+      "tpr@fpr0.01": 0.4638,
+      "thr@fpr0.01": 0.7268,
+      "tpr@fpr0.001": 0.2795,
+      "thr@fpr0.001": 0.7817
+    }
+  }
+}

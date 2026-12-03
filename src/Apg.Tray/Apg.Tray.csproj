@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- apg-tray: ứng dụng khay Windows (docs/tech/01 mục 1.2). Build được trên Linux nhờ EnableWindowsTargeting, chỉ chạy trên Windows. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>apg-tray</AssemblyName>
+    <RootNamespace>Apg.Tray</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Apg.Core\Apg.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,37 @@
+AI Parking Guard
+Copyright 2026 Tuyen Nguyen and AI Parking Guard contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes or redistributes the following third-party material:
+
+Source code included in this repository
+---------------------------------------
+- research/third_party/torchreid/osnet.py
+  From https://github.com/KaiyangZhou/deep-person-reid (commit f8cd150), MIT License,
+  Copyright (c) 2018 Kaiyang Zhou. See research/third_party/torchreid/LICENSE.
+
+Assets included in this repository
+----------------------------------
+- web/public/fonts/bvp-*.woff2: Be Vietnam Pro, Copyright 2021 The Be Vietnam Pro Project Authors,
+  SIL Open Font License 1.1. See web/public/fonts/OFL.txt.
+- research/reference/images/*.jpg and derived files in research/reference/out/: images from COCO val2017,
+  originally from Flickr, each under CC BY 2.0. Authors and links in research/reference/CREDITS.md.
+
+Components bundled in the Windows installer (not in this repository)
+--------------------------------------------------------------------
+- FFmpeg (LGPL-2.1-or-later build), https://ffmpeg.org. Shipped as separate executables/DLLs; the
+  corresponding source is available from https://ffmpeg.org/download.html.
+- OpenVINO Runtime, Apache License 2.0, https://github.com/openvinotoolkit/openvino.
+- Preact (MIT), qrcode-generator (MIT), Dapper (Apache-2.0), Microsoft.Data.Sqlite and
+  Microsoft.Extensions.* (MIT), compiled into the application.
+
+Model weights (downloaded separately, NOT covered by the Apache License)
+-----------------------------------------------------------------------
+- YOLOX (Megvii-BaseDetection/YOLOX): code and released weights under Apache-2.0. Pretrained on COCO.
+- OSNet ReID weights from the torchreid model zoo are trained on MSMT17 and other re-identification
+  datasets whose terms restrict use to non-commercial research. Treat these weights, and any model
+  fine-tuned from them or from MEVID/MSMT17 data, as research-only. Do not redistribute them in
+  commercial products without checking the dataset terms or retraining on permissively licensed data.
+- Datasets referenced by research/datasets/*.py are downloaded by the user from their original
+  sources and keep their original licenses. None of their images or videos are stored in this repository.

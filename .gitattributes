@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Fixture giữ nguyên byte (CRLF, nhị phân trong phần JPEG).
+tests/fixtures/** -text binary
+*.ps1 text eol=crlf

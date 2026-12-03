@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <None Include="snapshot.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\tests\fixtures\**\*" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+</Project>

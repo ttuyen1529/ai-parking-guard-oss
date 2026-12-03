@@ -1,0 +1,223 @@
+{
+  "host": "win-ultra5",
+  "cpu": "Intel64 Family 6 Model 181 Stepping 0, GenuineIntel",
+  "time": "2026-11-23T08:15:12",
+  "threads": 2,
+  "iters": 200,
+  "ov_devices": [
+    "CPU",
+    "GPU",
+    "NPU"
+  ],
+  "gpu_notes": [],
+  "tools": {
+    "python": "3.12.16",
+    "torch": "2.15.0+cpu",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.24.1",
+    "openvino": "2026.4.1-22982-e213a147257-releases/2026/4",
+    "nncf": "3.4.0"
+  },
+  "rows": [
+    {
+      "model": "yolox-tiny",
+      "precision": "fp32",
+      "backend": "ORT CPU EP",
+      "first_ms": 48.87,
+      "p50_ms": 84.52,
+      "p90_ms": 100.48,
+      "mean_ms": 85.22,
+      "vs_fp32_ort_cpu": "5/5 det"
+    },
+    {
+      "model": "yolox-tiny",
+      "precision": "fp32",
+      "backend": "ORT OpenVINO EP CPU",
+      "first_ms": 112.91,
+      "p50_ms": 99.39,
+      "p90_ms": 122.8,
+      "mean_ms": 101.47,
+      "vs_fp32_ort_cpu": "5/5 det"
+    },
+    {
+      "model": "yolox-tiny",
+      "precision": "fp32",
+      "backend": "OpenVINO CPU",
+      "first_ms": 56.79,
+      "p50_ms": 43.64,
+      "p90_ms": 67.56,
+      "mean_ms": 51.01,
+      "vs_fp32_ort_cpu": "5/5 det"
+    },
+    {
+      "model": "yolox-tiny",
+      "precision": "fp16 (GPU mặc định)",
+      "backend": "ORT OpenVINO EP GPU",
+      "first_ms": 173.31,
+      "p50_ms": 101.29,
+      "p90_ms": 123.15,
+      "mean_ms": 102.67,
+      "vs_fp32_ort_cpu": "5/5 det"
+    },
+    {
+      "model": "yolox-tiny",
+      "precision": "fp16",
+      "backend": "OpenVINO GPU",
+      "first_ms": 7.07,
+      "p50_ms": 4.99,
+      "p90_ms": 5.6,
+      "mean_ms": 5.04,
+      "vs_fp32_ort_cpu": "5/5 det"
+    },
+    {
+      "model": "yolox-tiny",
+      "precision": "int8",
+      "backend": "ORT CPU EP",
+      "first_ms": 107.9,
+      "p50_ms": 106.86,
+      "p90_ms": 128.83,
+      "mean_ms": 108.54,
+      "vs_fp32_ort_cpu": "5/5 det"
+    },
+    {
+      "model": "yolox-tiny",
+      "precision": "int8",
+      "backend": "ORT OpenVINO EP CPU",
+      "first_ms": 117.39,
+      "p50_ms": 108.12,
+      "p90_ms": 134.4,
+      "mean_ms": 108.76,
+      "vs_fp32_ort_cpu": "5/5 det"
+    },
+    {
+      "model": "yolox-tiny",
+      "precision": "int8",
+      "backend": "OpenVINO CPU",
+      "first_ms": 14.9,
+      "p50_ms": 15.98,
+      "p90_ms": 17.52,
+      "mean_ms": 16.19,
+      "vs_fp32_ort_cpu": "5/5 det"
+    },
+    {
+      "model": "yolox-tiny",
+      "precision": "int8",
+      "backend": "ORT OpenVINO EP GPU",
+      "first_ms": 140.37,
+      "p50_ms": 113.59,
+      "p90_ms": 137.76,
+      "mean_ms": 113.35,
+      "vs_fp32_ort_cpu": "5/5 det"
+    },
+    {
+      "model": "yolox-tiny",
+      "precision": "int8",
+      "backend": "OpenVINO GPU",
+      "first_ms": 10.26,
+      "p50_ms": 4.4,
+      "p90_ms": 5.47,
+      "mean_ms": 4.5,
+      "vs_fp32_ort_cpu": "5/5 det"
+    },
+    {
+      "model": "osnet-x0_25",
+      "precision": "fp32",
+      "backend": "ORT CPU EP",
+      "first_ms": 59.13,
+      "p50_ms": 9.03,
+      "p90_ms": 31.43,
+      "mean_ms": 14.44,
+      "vs_fp32_ort_cpu": "cos 1.000"
+    },
+    {
+      "model": "osnet-x0_25",
+      "precision": "fp32",
+      "backend": "ORT OpenVINO EP CPU",
+      "first_ms": 21.42,
+      "p50_ms": 16.63,
+      "p90_ms": 22.63,
+      "mean_ms": 15.57,
+      "vs_fp32_ort_cpu": "cos 1.000"
+    },
+    {
+      "model": "osnet-x0_25",
+      "precision": "fp32",
+      "backend": "OpenVINO CPU",
+      "first_ms": 2.22,
+      "p50_ms": 1.61,
+      "p90_ms": 1.95,
+      "mean_ms": 1.67,
+      "vs_fp32_ort_cpu": "cos 1.000"
+    },
+    {
+      "model": "osnet-x0_25",
+      "precision": "fp16 (GPU mặc định)",
+      "backend": "ORT OpenVINO EP GPU",
+      "first_ms": 14.61,
+      "p50_ms": 16.44,
+      "p90_ms": 20.33,
+      "mean_ms": 15.79,
+      "vs_fp32_ort_cpu": "cos 1.000"
+    },
+    {
+      "model": "osnet-x0_25",
+      "precision": "fp16",
+      "backend": "OpenVINO GPU",
+      "first_ms": 6.49,
+      "p50_ms": 2.48,
+      "p90_ms": 5.83,
+      "mean_ms": 2.97,
+      "vs_fp32_ort_cpu": "cos 1.000"
+    },
+    {
+      "model": "osnet-x0_25",
+      "precision": "int8",
+      "backend": "ORT CPU EP",
+      "first_ms": 6.7,
+      "p50_ms": 8.34,
+      "p90_ms": 17.57,
+      "mean_ms": 10.22,
+      "vs_fp32_ort_cpu": "cos 0.988"
+    },
+    {
+      "model": "osnet-x0_25",
+      "precision": "int8",
+      "backend": "ORT OpenVINO EP CPU",
+      "first_ms": 16.46,
+      "p50_ms": 12.24,
+      "p90_ms": 23.25,
+      "mean_ms": 13.91,
+      "vs_fp32_ort_cpu": "cos 0.989"
+    },
+    {
+      "model": "osnet-x0_25",
+      "precision": "int8",
+      "backend": "OpenVINO CPU",
+      "first_ms": 3.21,
+      "p50_ms": 2.14,
+      "p90_ms": 2.5,
+      "mean_ms": 2.21,
+      "vs_fp32_ort_cpu": "cos 0.985"
+    },
+    {
+      "model": "osnet-x0_25",
+      "precision": "int8",
+      "backend": "ORT OpenVINO EP GPU",
+      "first_ms": 18.0,
+      "p50_ms": 9.98,
+      "p90_ms": 16.4,
+      "mean_ms": 11.58,
+      "vs_fp32_ort_cpu": "cos 0.989"
+    },
+    {
+      "model": "osnet-x0_25",
+      "precision": "int8",
+      "backend": "OpenVINO GPU",
+      "first_ms": 13.79,
+      "p50_ms": 2.79,
+      "p90_ms": 6.45,
+      "mean_ms": 3.58,
+      "vs_fp32_ort_cpu": "cos 0.986"
+    }
+  ]
+}

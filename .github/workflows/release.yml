@@ -1,0 +1,42 @@
+name: release
+
+# Build MSI chưa ký số trên Windows. Chạy tay (workflow_dispatch) hoặc khi đẩy tag v*.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Phiên bản (vd 0.1.0)"
+        required: true
+        default: "0.1.0"
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  msi:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build MSI
+        shell: pwsh
+        run: |
+          $v = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}".TrimStart("v") } else { "${{ inputs.version }}" }
+          ./packaging/windows/build.ps1 -Version $v -Out "${{ github.workspace }}/artifacts"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AIParkingGuard-msi
+          path: artifacts/*.msi
+      - name: Đính MSI vào GitHub Release (chỉ khi có tag)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: gh release create "${{ github.ref_name }}" artifacts/*.msi --title "${{ github.ref_name }}" --notes "Bộ cài chưa ký số, chỉ dùng cho pilot." --prerelease

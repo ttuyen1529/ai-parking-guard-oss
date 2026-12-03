@@ -1,0 +1,23 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,props,csproj,slnx,xml,ts,tsx}]
+indent_size = 2
+
+[*.cs]
+# Cho phép nhiều kiểu nhỏ liên quan trong một file (enum đi cùng record).
+dotnet_diagnostic.MA0048.severity = none
+# Tài liệu XML chưa bắt buộc ở giai đoạn scaffold.
+dotnet_diagnostic.CS1591.severity = none
+# Parser cần một hàm dài đọc tuần tự; giới hạn 120 dòng thay cho 60.
+MA0051.maximum_lines_per_method = 120
+MA0051.maximum_statements_per_method = 80
+# Log ở edge không nằm trên đường nóng; LoggerMessage source-gen để sau.
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA1873.severity = none

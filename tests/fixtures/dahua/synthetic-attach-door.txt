@@ -1,0 +1,25 @@
+--myboundary
+Content-Type: text/plain
+Content-Length: 9
+
+Heartbeat
+--myboundary
+Content-Type: text/plain
+Content-Length: 164
+
+Code=CrossLineDetection;action=Start;index=0;data={"Name":"Cua","RuleID":4,"Direction":"LeftToRight","UTC":1795349700,"Object":{"ObjectType":"Human","ObjectID":31}}
+--myboundary
+Content-Type: text/plain
+Content-Length: 163
+
+Code=CrossLineDetection;action=Stop;index=0;data={"Name":"Cua","RuleID":4,"Direction":"LeftToRight","UTC":1795349701,"Object":{"ObjectType":"Human","ObjectID":31}}
+--myboundary
+Content-Type: text/plain
+Content-Length: 164
+
+Code=CrossLineDetection;action=Start;index=0;data={"Name":"Cua","RuleID":4,"Direction":"RightToLeft","UTC":1795349705,"Object":{"ObjectType":"Human","ObjectID":32}}
+--myboundary
+Content-Type: text/plain
+Content-Length: 9
+
+Heartbeat

@@ -1,0 +1,214 @@
+{
+  "models": {
+    "yolox-fp32": {
+      "dir": "models/yolox-tiny-coco/0.1.0-fp32",
+      "model_onnx_sha256": "733a6b2b49c9705fb88642f6a6b7538e1c3c965b83d27dbd8cc0b5ac90d78ca3"
+    },
+    "yolox-int8": {
+      "dir": "models/yolox-tiny-coco/0.1.0-int8",
+      "model_onnx_sha256": "b0679a1aa76d24fb9225de0c6e6323c367d3b95c88c789e5c6cdb63f0d37c247"
+    },
+    "osnet-fp32": {
+      "dir": "models/osnet-x0_25-msmt17/0.1.0-fp32",
+      "model_onnx_sha256": "b5f973dd1d1434ff6b47bacb4b9e89ab6921b9c360d5d55b1a125306086ebb4c"
+    },
+    "osnet-int8": {
+      "dir": "models/osnet-x0_25-msmt17/0.1.0-int8",
+      "model_onnx_sha256": "f59a1d22f91bac9727eb26ff6d6393e8f82da5da1e1b8b0484e78185fccb2e86"
+    }
+  },
+  "postprocess": {
+    "conf_threshold": 0.3,
+    "nms_iou": 0.45,
+    "nms": "theo lớp, cv2.dnn.NMSBoxes"
+  },
+  "baseline": "ONNX Runtime CPU EP, graph optimization mặc định",
+  "measured": {
+    "yolox_fp32": {
+      "raw_max_abs_cpu_vs_ovep": 0.003082,
+      "dets_cpu": 35,
+      "dets_matched_ovep": 35,
+      "score_max_abs_cpu_vs_ovep": 1e-06
+    },
+    "yolox_int8": {
+      "raw_max_abs_cpu_vs_ovep": 373.612762,
+      "dets_cpu": 35,
+      "dets_matched_ovep": 2,
+      "score_max_abs_cpu_vs_ovep": 0.379462
+    },
+    "osnet_fp32": {
+      "cosine_min_cpu_vs_ovep": 1.0
+    },
+    "osnet_int8": {
+      "cosine_min_cpu_vs_ovep": 0.995012
+    },
+    "osnet_cosine_min_fp32_vs_int8": 0.971724
+  },
+  "suggested_tolerance": {
+    "letterbox_png": "khớp từng pixel nếu cùng OpenCV INTER_LINEAR; cho phép lệch ±1 mức xám",
+    "yolox_fp32_raw_abs": 0.05,
+    "yolox_int8_raw_abs": 0.5,
+    "yolox_fp32_raw_prob": 0.02,
+    "yolox_fp32_raw_box_px": 1.0,
+    "yolox_int8_raw_prob": 0.15,
+    "yolox_int8_raw_box_px": 7.0,
+    "dets": "cùng lớp, IoU >= 0.9, |score| <= 0.02 (fp32) / 0.05 (int8)",
+    "osnet_cosine_same_precision": 0.999,
+    "osnet_cosine_fp32_vs_int8": 0.9
+  },
+  "images": [
+    {
+      "image": "images/000000011149.jpg",
+      "width": 500,
+      "height": 375,
+      "letterbox": {
+        "ratio": 0.832,
+        "new_w": 416,
+        "new_h": 312
+      },
+      "dets": {
+        "fp32": 5,
+        "int8": 5
+      },
+      "crops": [
+        {
+          "file": "out/000000011149.crop0.png",
+          "box_xyxy": [
+            427,
+            3,
+            499,
+            303
+          ]
+        },
+        {
+          "file": "out/000000011149.crop1.png",
+          "box_xyxy": [
+            0,
+            17,
+            92,
+            266
+          ]
+        }
+      ]
+    },
+    {
+      "image": "images/000000147740.jpg",
+      "width": 640,
+      "height": 480,
+      "letterbox": {
+        "ratio": 0.65,
+        "new_w": 416,
+        "new_h": 312
+      },
+      "dets": {
+        "fp32": 11,
+        "int8": 11
+      },
+      "crops": [
+        {
+          "file": "out/000000147740.crop0.png",
+          "box_xyxy": [
+            0,
+            143,
+            88,
+            369
+          ]
+        },
+        {
+          "file": "out/000000147740.crop1.png",
+          "box_xyxy": [
+            546,
+            99,
+            640,
+            480
+          ]
+        },
+        {
+          "file": "out/000000147740.crop2.png",
+          "box_xyxy": [
+            93,
+            215,
+            149,
+            356
+          ]
+        }
+      ]
+    },
+    {
+      "image": "images/000000338219.jpg",
+      "width": 640,
+      "height": 566,
+      "letterbox": {
+        "ratio": 0.65,
+        "new_w": 416,
+        "new_h": 367
+      },
+      "dets": {
+        "fp32": 7,
+        "int8": 7
+      },
+      "crops": [
+        {
+          "file": "out/000000338219.crop0.png",
+          "box_xyxy": [
+            155,
+            9,
+            263,
+            145
+          ]
+        }
+      ]
+    },
+    {
+      "image": "images/000000574702.jpg",
+      "width": 333,
+      "height": 500,
+      "letterbox": {
+        "ratio": 0.832,
+        "new_w": 277,
+        "new_h": 416
+      },
+      "dets": {
+        "fp32": 12,
+        "int8": 12
+      },
+      "crops": [
+        {
+          "file": "out/000000574702.crop0.png",
+          "box_xyxy": [
+            113,
+            185,
+            147,
+            290
+          ]
+        },
+        {
+          "file": "out/000000574702.crop1.png",
+          "box_xyxy": [
+            195,
+            261,
+            316,
+            411
+          ]
+        },
+        {
+          "file": "out/000000574702.crop2.png",
+          "box_xyxy": [
+            0,
+            195,
+            20,
+            394
+          ]
+        }
+      ]
+    }
+  ],
+  "tools": {
+    "python": "3.12.3",
+    "torch": "2.15.0+cpu",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.24.1",
+    "openvino": "2026.4.1-22982-e213a147257-releases/2026/4",
+    "nncf": "3.4.0"
+  }
+}

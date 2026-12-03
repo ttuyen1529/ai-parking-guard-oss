@@ -1,0 +1,26 @@
+{
+  "name": "apg-web",
+  "private": true,
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Giao diện web AI Parking Guard: màn quầy, trang nhân viên, cài đặt chủ quán",
+  "scripts": {
+    "dev": "vite",
+    "dev:edge": "VITE_API_MODE=http vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "preact": "10.29.8",
+    "qrcode-generator": "1.4.4"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "2.10.6",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "3.2.7"
+  }
+}

@@ -1,0 +1,5 @@
+// Khách mua mang đi, đỗ 90 giây, không đối chiếu được chủ: R8 bỏ qua (< 3 phút), phải im lặng.
+{"type":"layout","camera_id":"cam_lot","fps":5,"slots":[{"id":"A1","polygon":[[1,1],[1.7,1],[1.7,3],[1,3]]},{"id":"A2","polygon":[[2,1],[2.7,1],[2.7,3],[2,3]]}],"exits":[{"id":"ra","a":[0,5],"b":[6,5],"out":"right"}],"door_rules":[{"camera_id":"cam_door","rule_id":"4","out":"a_to_b"}]}
+{"at":0,"type":"appear","track":"v1","kind":"vehicle","pos":[1.35,2]}
+{"at":90,"type":"move","track":"v1","to":[1.35,9],"seconds":6}
+{"type":"expect","departures":1,"decisions":{"silent":1}}

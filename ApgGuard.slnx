@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Apg.Connectors/Apg.Connectors.csproj" />
+    <Project Path="src/Apg.Core/Apg.Core.csproj" />
+    <Project Path="src/Apg.Edge/Apg.Edge.csproj" />
+    <Project Path="src/Apg.Platform/Apg.Platform.csproj" />
+    <Project Path="src/Apg.Tray/Apg.Tray.csproj" />
+    <Project Path="src/Apg.Vision/Apg.Vision.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Apg.Connectors.Tests/Apg.Connectors.Tests.csproj" />
+    <Project Path="tests/Apg.Core.Tests/Apg.Core.Tests.csproj" />
+    <Project Path="tests/Apg.Edge.Tests/Apg.Edge.Tests.csproj" />
+    <Project Path="tests/Apg.Vision.Tests/Apg.Vision.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Capture/Capture.csproj" />
+    <Project Path="tools/FakeNvr/FakeNvr.csproj" />
+    <Project Path="tools/Replay/Replay.csproj" />
+  </Folder>
+</Solution>

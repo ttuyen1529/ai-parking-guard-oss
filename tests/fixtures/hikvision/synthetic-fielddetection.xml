@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tự dựng theo tài liệu ISAPI công khai, không phải bản ghi từ thiết bị thật. -->
+<FieldDetection version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<id>1</id><enabled>true</enabled>
+<normalizedScreenSize><normalizedScreenWidth>1000</normalizedScreenWidth><normalizedScreenHeight>1000</normalizedScreenHeight></normalizedScreenSize>
+<FieldDetectionRegionList size="4">
+<FieldDetectionRegion><id>1</id><enabled>true</enabled><sensitivityLevel>50</sensitivityLevel><timeThreshold>2</timeThreshold>
+<RegionCoordinatesList>
+<RegionCoordinates><positionX>80</positionX><positionY>550</positionY></RegionCoordinates>
+<RegionCoordinates><positionX>920</positionX><positionY>580</positionY></RegionCoordinates>
+<RegionCoordinates><positionX>950</positionX><positionY>100</positionY></RegionCoordinates>
+<RegionCoordinates><positionX>50</positionX><positionY>80</positionY></RegionCoordinates>
+</RegionCoordinatesList></FieldDetectionRegion>
+<FieldDetectionRegion><id>2</id><enabled>true</enabled>
+<RegionCoordinatesList>
+<RegionCoordinates><positionX>0</positionX><positionY>0</positionY></RegionCoordinates>
+<RegionCoordinates><positionX>0</positionX><positionY>0</positionY></RegionCoordinates>
+<RegionCoordinates><positionX>0</positionX><positionY>0</positionY></RegionCoordinates>
+</RegionCoordinatesList></FieldDetectionRegion>
+</FieldDetectionRegionList>
+</FieldDetection>

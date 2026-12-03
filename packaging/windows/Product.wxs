@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Bộ cài AI Parking Guard cho Windows (TUY-113, docs/tech/07). WiX v5.
+  - apg-edge cài thành dịch vụ Windows tự khởi động (LocalSystem), dữ liệu ở %ProgramData%\AIParkingGuard.
+  - apg-tray tự chạy khi người dùng đăng nhập (khóa Run của máy).
+  - Mở cổng 8640 cho mạng Riêng tư (Private) để điện thoại/tablet trong quán vào được màn quầy.
+  Build: packaging/windows/build.ps1 (publish rồi `wix build`).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package Name="AI Parking Guard"
+           Manufacturer="Minh Dang Tech"
+           Version="$(Version)"
+           UpgradeCode="6F1D7A55-3B8B-4C3B-9E5B-6A2B7C1E2F10"
+           Scope="perMachine"
+           Language="1066"
+           Codepage="65001"
+           InstallerVersion="500"
+           Compressed="yes">
+    <SummaryInformation Description="AI Parking Guard: trông xe bằng camera có sẵn" />
+    <MajorUpgrade DowngradeErrorMessage="Máy đã cài bản mới hơn của AI Parking Guard." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="AI Parking Guard">
+        <Directory Id="EDGEDIR" Name="edge" />
+        <Directory Id="TRAYDIR" Name="tray" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="AI Parking Guard" Level="1">
+      <ComponentGroupRef Id="EdgeFiles" />
+      <ComponentGroupRef Id="TrayFiles" />
+      <ComponentRef Id="EdgeService" />
+      <ComponentRef Id="TrayAutostart" />
+      <ComponentRef Id="SetupShortcut" />
+    </Feature>
+
+    <!-- Mọi file đã publish (gồm web/dist trong edge\wwwroot), trừ exe chính khai riêng ở dưới. -->
+    <ComponentGroup Id="EdgeFiles" Directory="EDGEDIR">
+      <Files Include="$(EdgeDir)\**">
+        <Exclude Files="$(EdgeDir)\apg-edge.exe" />
+      </Files>
+    </ComponentGroup>
+    <ComponentGroup Id="TrayFiles" Directory="TRAYDIR">
+      <Files Include="$(TrayDir)\**" />
+    </ComponentGroup>
+
+    <Component Id="EdgeService" Directory="EDGEDIR" Guid="0B7F1A52-4C1E-4E57-9F8E-2D7C9A3B5E21">
+      <File Id="ApgEdgeExe" Source="$(EdgeDir)\apg-edge.exe" KeyPath="yes">
+        <fw:FirewallException Id="ApgEdgePort" Name="AI Parking Guard (màn quầy trong LAN)" Port="8640" Protocol="tcp" Profile="private" Scope="localSubnet" />
+      </File>
+      <ServiceInstall Id="ApgEdgeSvc" Name="apg-edge" DisplayName="AI Parking Guard"
+                      Description="Nhận sự kiện đầu ghi, phát cảnh báo trông xe và phục vụ màn quầy (cổng 8640)."
+                      Type="ownProcess" Start="auto" ErrorControl="normal" Account="LocalSystem" Vital="yes">
+        <!-- Dịch vụ chết thì Windows tự khởi động lại sau 5 s (tray báo động trong lúc đó). -->
+        <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart"
+                            RestartServiceDelayInSeconds="5" ResetPeriodInDays="1" />
+      </ServiceInstall>
+      <ServiceControl Id="ApgEdgeSvcCtl" Name="apg-edge" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+    </Component>
+
+    <Component Id="TrayAutostart" Directory="TRAYDIR" Guid="4E2C8D17-91A6-4B0E-8C5D-3F6A2B9E7D44">
+      <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="AI Parking Guard tray"
+                     Type="string" Value="&quot;[TRAYDIR]apg-tray.exe&quot;" KeyPath="yes" />
+    </Component>
+
+    <!-- OB-4: shortcut "Cài đặt AI Parking Guard" trên Desktop (cài cho cả máy nên là Desktop chung), mở trang /setup qua khay. -->
+    <StandardDirectory Id="DesktopFolder" />
+    <Component Id="SetupShortcut" Directory="DesktopFolder" Guid="7A3E5C21-6B4D-4F8A-9E2C-1D5B7F9A3C60">
+      <Shortcut Id="SetupDesktopShortcut" Name="Cài đặt AI Parking Guard" Description="Mở trang cài đặt AI Parking Guard"
+                Target="[TRAYDIR]apg-tray.exe" Arguments="--open-setup" WorkingDirectory="TRAYDIR" />
+      <RegistryValue Root="HKLM" Key="Software\Minh Dang Tech\AI Parking Guard" Name="SetupShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <!-- Mở tray ngay sau khi cài xong, không phải chờ đăng nhập lại. -->
+    <CustomAction Id="LaunchTray" Directory="TRAYDIR" ExeCommand="&quot;[TRAYDIR]apg-tray.exe&quot;" Return="asyncNoWait" Impersonate="yes" />
+    <!-- OB-5: nếu chủ quán đã cho đổi mạng Công cộng sang Riêng tư, gỡ cài đặt trả lại như cũ (không chạy khi nâng cấp). -->
+    <CustomAction Id="RevertNetwork" Directory="EDGEDIR" ExeCommand="&quot;[EDGEDIR]apg-edge.exe&quot; revert-network" Execute="deferred" Impersonate="no" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="LaunchTray" After="InstallFinalize" Condition="NOT Installed AND NOT REMOVE" />
+      <Custom Action="RevertNetwork" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

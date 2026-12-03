@@ -1,0 +1,26 @@
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+.idea/
+TestResults/
+*.trx
+# web
+web/node_modules/
+web/dist/
+src/Apg.Edge/wwwroot/
+# research
+research/.venv/
+research/.venv-vlm/
+research/**/__pycache__/
+research/data/
+# models tải theo manifest, không vào git
+models/
+# dữ liệu chạy dev
+.apg-data/
+research/**/kernel.errors.txt
+__pycache__/
+artifacts/
+# cấu hình do apg-vision autoconfig sinh theo từng máy
+vision-config.json

@@ -1,0 +1,148 @@
+--boundary
+Content-Type: application/xml; charset="UTF-8"
+Content-Length: 520
+
+<?xml version="1.0" encoding="UTF-8"?>
+<EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<ipAddress>192.168.1.64</ipAddress>
+<portNo>80</portNo>
+<protocol>HTTP</protocol>
+<macAddress>44:19:b6:00:00:01</macAddress>
+<channelID>1</channelID>
+<dateTime>2026-11-21T23:14:05+07:00</dateTime>
+<activePostCount>1</activePostCount>
+<eventType>videoloss</eventType>
+<eventState>inactive</eventState>
+<eventDescription>videoloss alarm</eventDescription>
+</EventNotificationAlert>
+
+--boundary
+Content-Type: application/xml; charset="UTF-8"
+Content-Length: 721
+
+<?xml version="1.0" encoding="UTF-8"?>
+<EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<ipAddress>192.168.1.64</ipAddress>
+<portNo>80</portNo>
+<protocol>HTTP</protocol>
+<macAddress>44:19:b6:00:00:01</macAddress>
+<channelID>2</channelID>
+<dateTime>2026-11-21T23:14:05+07:00</dateTime>
+<activePostCount>1</activePostCount>
+<eventType>fielddetection</eventType>
+<eventState>active</eventState>
+<eventDescription>fielddetection alarm</eventDescription>
+<DetectionRegionList>
+<DetectionRegionEntry>
+<regionID>1</regionID>
+<sensitivityLevel>50</sensitivityLevel>
+<targetType>human</targetType>
+</DetectionRegionEntry>
+</DetectionRegionList>
+</EventNotificationAlert>
+
+--boundary
+Content-Type: application/xml; charset="UTF-8"
+Content-Length: 721
+
+<?xml version="1.0" encoding="UTF-8"?>
+<EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<ipAddress>192.168.1.64</ipAddress>
+<portNo>80</portNo>
+<protocol>HTTP</protocol>
+<macAddress>44:19:b6:00:00:01</macAddress>
+<channelID>2</channelID>
+<dateTime>2026-11-21T23:14:06+07:00</dateTime>
+<activePostCount>1</activePostCount>
+<eventType>fielddetection</eventType>
+<eventState>active</eventState>
+<eventDescription>fielddetection alarm</eventDescription>
+<DetectionRegionList>
+<DetectionRegionEntry>
+<regionID>1</regionID>
+<sensitivityLevel>50</sensitivityLevel>
+<targetType>human</targetType>
+</DetectionRegionEntry>
+</DetectionRegionList>
+</EventNotificationAlert>
+
+--boundary
+Content-Type: application/xml; charset="UTF-8"
+Content-Length: 721
+
+<?xml version="1.0" encoding="UTF-8"?>
+<EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<ipAddress>192.168.1.64</ipAddress>
+<portNo>80</portNo>
+<protocol>HTTP</protocol>
+<macAddress>44:19:b6:00:00:01</macAddress>
+<channelID>2</channelID>
+<dateTime>2026-11-21T23:14:07+07:00</dateTime>
+<activePostCount>1</activePostCount>
+<eventType>fielddetection</eventType>
+<eventState>active</eventState>
+<eventDescription>fielddetection alarm</eventDescription>
+<DetectionRegionList>
+<DetectionRegionEntry>
+<regionID>1</regionID>
+<sensitivityLevel>50</sensitivityLevel>
+<targetType>human</targetType>
+</DetectionRegionEntry>
+</DetectionRegionList>
+</EventNotificationAlert>
+
+--boundary
+Content-Type: application/xml; charset="UTF-8"
+Content-Length: 756
+
+<?xml version="1.0" encoding="UTF-8"?>
+<EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<ipAddress>192.168.1.64</ipAddress>
+<portNo>80</portNo>
+<protocol>HTTP</protocol>
+<macAddress>44:19:b6:00:00:01</macAddress>
+<channelID>1</channelID>
+<dateTime>2026-11-21T23:14:05+07:00</dateTime>
+<activePostCount>1</activePostCount>
+<eventType>linedetection</eventType>
+<eventState>active</eventState>
+<eventDescription>linedetection alarm</eventDescription>
+<DetectionRegionList>
+<DetectionRegionEntry>
+<regionID>2</regionID>
+<sensitivityLevel>50</sensitivityLevel>
+<targetType>vehicle</targetType>
+<direction>left-right</direction>
+</DetectionRegionEntry>
+</DetectionRegionList>
+</EventNotificationAlert>
+
+--boundary
+Content-Type: application/xml; charset="UTF-8"
+Content-Length: 509
+
+<?xml version="1.0" encoding="UTF-8"?>
+<EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<ipAddress>192.168.1.64</ipAddress>
+<portNo>80</portNo>
+<protocol>HTTP</protocol>
+<macAddress>44:19:b6:00:00:01</macAddress>
+<channelID>3</channelID>
+<dateTime>2026-11-21T23:14:05+07:00</dateTime>
+<activePostCount>1</activePostCount>
+<eventType>VMD</eventType>
+<eventState>active</eventState>
+<eventDescription>Motion alarm</eventDescription>
+</EventNotificationAlert>
+
+--boundary
+Content-Type: image/jpeg
+Content-Length: 42
+
+ÿØÿàFAKEJPEG
+--boundary-not-a-delimiterÿÙ
+--boundary
+Content-Type: application/json
+Content-Length: 276
+
+{"ipAddress": "192.168.1.64", "channelID": 4, "dateTime": "2026-11-21T23:15:00+07:00", "activePostCount": 1, "eventType": "regionEntrance", "eventState": "active", "eventDescription": "regionEntrance alarm", "DetectionRegionList": [{"regionID": "3", "targetType": "vehicle"}]}

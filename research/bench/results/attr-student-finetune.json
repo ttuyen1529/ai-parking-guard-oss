@@ -1,0 +1,75 @@
+{
+  "train_crops": 2552,
+  "val_crops": 448,
+  "teacher": "Qwen3-VL-8B-Instruct 4-bit (MLX)",
+  "finetune_backbone": true,
+  "agreement_day": {
+    "headwear": {
+      "acc": 0.706,
+      "n": 391
+    },
+    "outerwear": {
+      "acc": 0.821,
+      "n": 425
+    },
+    "sleeve": {
+      "acc": 0.812,
+      "n": 368
+    },
+    "lower": {
+      "acc": 0.873,
+      "n": 370
+    },
+    "bag": {
+      "acc": 0.755,
+      "n": 212
+    },
+    "upper_tone": {
+      "acc": 0.808,
+      "n": 432
+    },
+    "carrying": {
+      "acc": 0.78,
+      "n": 404
+    }
+  },
+  "agreement_ir_sim": {
+    "headwear": {
+      "acc": 0.673,
+      "n": 391
+    },
+    "outerwear": {
+      "acc": 0.826,
+      "n": 425
+    },
+    "sleeve": {
+      "acc": 0.802,
+      "n": 368
+    },
+    "lower": {
+      "acc": 0.846,
+      "n": 370
+    },
+    "bag": {
+      "acc": 0.778,
+      "n": 212
+    },
+    "upper_tone": {
+      "acc": 0.796,
+      "n": 432
+    },
+    "carrying": {
+      "acc": 0.767,
+      "n": 404
+    }
+  },
+  "majority_baseline": {
+    "headwear": 0.304,
+    "outerwear": 0.529,
+    "sleeve": 0.674,
+    "lower": 0.865,
+    "bag": 0.726,
+    "upper_tone": 0.451,
+    "carrying": 0.827
+  }
+}

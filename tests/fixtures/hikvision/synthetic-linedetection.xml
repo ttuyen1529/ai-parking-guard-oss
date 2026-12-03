@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tự dựng theo tài liệu ISAPI công khai, không phải bản ghi từ thiết bị thật. -->
+<LineDetection version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<enabled>true</enabled>
+<normalizedScreenSize><normalizedScreenWidth>1000</normalizedScreenWidth><normalizedScreenHeight>1000</normalizedScreenHeight></normalizedScreenSize>
+<LineItemList size="4">
+<LineItem><id>2</id><enabled>true</enabled><sensitivityLevel>50</sensitivityLevel><directionSensitivity>left-right</directionSensitivity>
+<CoordinatesList>
+<Coordinates><positionX>200</positionX><positionY>40</positionY></Coordinates>
+<Coordinates><positionX>800</positionX><positionY>40</positionY></Coordinates>
+</CoordinatesList></LineItem>
+<LineItem><id>3</id><enabled>false</enabled><directionSensitivity>any</directionSensitivity>
+<CoordinatesList>
+<Coordinates><positionX>100</positionX><positionY>500</positionY></Coordinates>
+<Coordinates><positionX>900</positionX><positionY>500</positionY></Coordinates>
+</CoordinatesList></LineItem>
+</LineItemList>
+</LineDetection>

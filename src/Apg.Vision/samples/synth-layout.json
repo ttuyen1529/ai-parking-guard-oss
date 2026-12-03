@@ -1,0 +1,15 @@
+// Layout cho clip tổng hợp research/datasets/synth_clip.py (960×540, 80 px = 1 m, nhìn gần thẳng từ trên xuống).
+// Định dạng: khối layout của tools/Replay (mét) + calibration 4 điểm mặt đất (gần-trái, gần-phải, xa-phải, xa-trái).
+{
+  "camera_id": "cam_synth",
+  "calibration": {
+    "image_size": [960, 540],
+    "image_points": [[80, 520], [880, 520], [880, 120], [80, 120]],
+    "width_m": 10,
+    "depth_m": 5
+  },
+  "slots": [{ "id": "A1", "polygon": [[4.3, 3.0], [5.7, 3.0], [5.7, 4.3], [4.3, 4.3]] }],
+  "exits": [{ "id": "ra", "a": [10, 0.2], "b": [0, 0.2], "out": "right" }],
+  // Cửa quán ở mép trái khung: người đi sang phải (+x) qua vạch là "ra khỏi quán" (đếm cho R8).
+  "door_lines": [{ "id": "cua", "a": [0.5, 0], "b": [0.5, 6], "out": "left" }]
+}

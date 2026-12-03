@@ -1,0 +1,765 @@
+<title>AI Parking Guard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: a workbench. One top bar switches surfaces; each surface sits in its device frame (phone, counter screen, installer laptop, owner app). */
+:root{
+  --ink:#13202B; --paper:#EEF2F5; --panel:#FFFFFF; --panel2:#F6F8FA; --line:#D5DDE3; --muted:#5B6B78;
+  --ticket:#F2C230; --ticket-ink:#2A2100;
+  --alert:#D12F27; --alert-bg:#FDECEA; --warn:#B86E00; --warn-bg:#FFF4DF; --ok:#1E8457; --ok-bg:#E5F5EC; --info:#2463C9; --info-bg:#E6EEFB;
+  --night:#0B0F13; --scene-sky:#9AA6AE; --scene-ground:#B9BFC2; --scene-tile:#A3A9AD; --scene-road:#5E666C; --scene-wall:#7D878E;
+  --f-ui:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"Roboto Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --ink:#E7EDF2; --paper:#0B1218; --panel:#152029; --panel2:#1B2833; --line:#2A3946; --muted:#93A3B0;
+  --alert:#FF5A4F; --alert-bg:#3A1714; --warn:#FFB547; --warn-bg:#3A2A0E; --ok:#3CCB8A; --ok-bg:#0F3122; --info:#6EA2FF; --info-bg:#14264A;
+  --scene-sky:#4A545B; --scene-ground:#6A7176; --scene-tile:#5C6368; --scene-road:#30363B; --scene-wall:#434C53; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --ink:#E7EDF2; --paper:#0B1218; --panel:#152029; --panel2:#1B2833; --line:#2A3946; --muted:#93A3B0;
+  --alert:#FF5A4F; --alert-bg:#3A1714; --warn:#FFB547; --warn-bg:#3A2A0E; --ok:#3CCB8A; --ok-bg:#0F3122; --info:#6EA2FF; --info-bg:#14264A;
+  --scene-sky:#4A545B; --scene-ground:#6A7176; --scene-tile:#5C6368; --scene-road:#30363B; --scene-wall:#434C53; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--info);outline-offset:2px}
+h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* top bar */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--panel);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.01em}
+.stub{display:inline-flex;align-items:center;justify-content:center;background:var(--ticket);color:var(--ticket-ink);font-family:var(--f-mono);font-weight:700;border-radius:4px;padding:2px 8px;position:relative;font-size:13px}
+.stub::before,.stub::after{content:"";position:absolute;top:50%;width:8px;height:8px;border-radius:50%;background:var(--panel);transform:translateY(-50%)}
+.stub::before{left:-4px}.stub::after{right:-4px}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto;max-width:100%}
+.tabs a{white-space:nowrap;text-decoration:none;color:var(--muted);padding:8px 12px;border-radius:8px;font-weight:600;font-size:14px}
+.tabs a[aria-current="page"]{background:var(--ink);color:var(--paper)}
+main{padding-block:24px 64px}
+.view{display:none}.view.on{display:block}
+.lead{max-width:68ch;color:var(--muted);margin:6px 0 20px}
+.sec-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.tag{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+
+/* sim bar */
+.sim{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px;padding:10px 12px;border:1px dashed var(--line);border-radius:var(--r);background:var(--panel2)}
+.sim b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.chip:hover{border-color:var(--ink)}
+.chip.red{color:var(--alert)}.chip.amb{color:var(--warn)}.chip.blu{color:var(--info)}
+.switch{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+
+/* stage layouts */
+.stage{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.notes{min-width:0}
+.notes h3{font-size:15px;margin:14px 0 4px}
+.notes p,.notes li{color:var(--muted);font-size:14px}
+.notes ul{padding-left:18px;margin:4px 0}
+
+/* phone */
+.phone{width:100%;max-width:380px;height:760px;border-radius:36px;background:var(--ink);padding:10px;box-shadow:0 20px 50px -25px rgba(0,0,0,.5)}
+.screen{height:100%;border-radius:28px;overflow:hidden;background:var(--paper);display:flex;flex-direction:column;position:relative}
+.sbar{display:flex;justify-content:space-between;padding:8px 20px 4px;font-family:var(--f-mono);font-size:12px;font-weight:500}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden}
+.p-pad{padding:4px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.band{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:13px;font-weight:600;border-radius:8px}
+.band.red{background:var(--alert);color:#fff}.band.blue{background:var(--info-bg);color:var(--info)}.band.green{background:var(--ok-bg);color:var(--ok)}.band.amb{background:var(--warn-bg);color:var(--warn)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;min-height:56px;padding:0 16px;font-weight:700;font-size:17px;width:100%}
+.btn.red{background:var(--alert);color:#fff}.btn.ink{background:var(--ink);color:var(--paper)}.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink);font-weight:600}
+.btn.amb{background:var(--warn);color:#fff}.btn.blue{background:var(--info);color:#fff}.btn.ok{background:var(--ok);color:#fff}
+.btn.sm{min-height:44px;font-size:15px}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;padding:8px}
+.kpi{font-size:34px;font-weight:800;line-height:1}
+.ticket{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);width:100%;text-align:left}
+.tno{background:var(--ticket);color:var(--ticket-ink);font-family:var(--f-mono);font-weight:700;border-radius:4px;padding:2px 8px;font-size:15px}
+.ticket .meta{font-size:13px;color:var(--muted)}
+.ticket.unk .tno{background:repeating-linear-gradient(45deg,var(--line) 0 4px,transparent 4px 8px);color:var(--muted)}
+.alert-head{padding:14px 16px;color:#fff;background:var(--alert)}
+.alert-head.amb{background:var(--warn)}
+.alert-head h2{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pair figure{margin:0;display:flex;flex-direction:column;gap:4px}
+.pair figcaption{font-size:12px;font-weight:600;line-height:1.3}
+.pair svg{width:100%;height:auto;border-radius:8px;display:block}
+.reasons{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.reasons li{display:flex;gap:8px;align-items:flex-start;font-size:15px;font-weight:500}
+.reasons .r{margin-left:auto;font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.outcomes{display:flex;flex-direction:column;gap:8px}
+.outcomes .btn{justify-content:flex-start;text-align:left}
+.outcomes .btn small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.scene{width:100%;height:auto;display:block;border-radius:8px}
+.night{background:var(--night);color:#F1F1F1}
+.night .card{background:#161C22;border-color:#2B343C;color:#F1F1F1}
+.blink{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.blink,.pulse{animation:none!important}}
+.navbar{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--panel)}
+.navbar button{border:0;background:none;padding:10px 0 14px;font-size:12px;font-weight:600;color:var(--muted)}
+.navbar button.on{color:var(--ink)}
+
+/* counter */
+.counter-frame{background:var(--ink);border-radius:16px;padding:10px;min-width:0}
+.counter{background:var(--paper);border-radius:8px;overflow:hidden;position:relative;font-size:17px}
+.c-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+.c-top h2{font-size:20px}
+.health{display:flex;gap:14px;flex-wrap:wrap;margin-left:auto;font-size:14px;font-weight:600}
+.health span{display:inline-flex;align-items:center;gap:6px}
+.c-body{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:16px}
+@media (max-width:760px){.c-body{grid-template-columns:minmax(0,1fr)}}
+.map svg{width:100%;height:auto;display:block}
+.feed{display:flex;flex-direction:column;gap:8px;min-width:0}
+.feed .ev{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:14px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.feed .ev.red{border-color:var(--alert);background:var(--alert-bg)}
+.feed .ev.amb{border-color:var(--warn);background:var(--warn-bg)}
+.overlay{position:absolute;inset:0;background:rgba(10,14,18,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.overlay .box{background:var(--panel);border-radius:14px;max-width:640px;width:100%;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
+.counter.flash{box-shadow:inset 0 0 0 8px var(--alert)}
+.pulse{animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:inset 0 0 0 8px transparent}}
+.toast{position:absolute;right:16px;bottom:16px;width:320px;max-width:calc(100% - 32px);background:var(--panel);border:2px solid var(--alert);border-radius:10px;padding:12px;font-size:14px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+
+/* installer & owner */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-height:620px}
+@media (max-width:820px){.app{grid-template-columns:minmax(0,1fr)}}
+.side{background:var(--panel2);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+@media (max-width:820px){.side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}}
+.side button{display:flex;gap:10px;align-items:center;border:0;background:none;text-align:left;padding:9px 10px;border-radius:8px;font-size:14px;font-weight:500;white-space:nowrap}
+.side button.on{background:var(--panel);box-shadow:0 0 0 1px var(--line);font-weight:700}
+.side .n{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-family:var(--f-mono);border:1.5px solid var(--line);flex:none}
+.side .done .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.side .on .n{border-color:var(--ink)}
+.pane{padding:20px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.pane h2{font-size:22px}
+.pane>.tag{align-self:flex-start}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+.tw{overflow-x:auto}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.red{background:var(--alert-bg);color:var(--alert)}.pill.amb{background:var(--warn-bg);color:var(--warn)}.pill.blue{background:var(--info-bg);color:var(--info)}.pill.grey{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+input[type=number],input[type=text],input[type=time],select{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:44px;width:100%}
+.tog{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.tog input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--ink)}
+.tog b{display:block}
+.tog span{font-size:13px;color:var(--muted)}
+.cal svg{cursor:crosshair;touch-action:manipulation}
+.stepnav{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.stepnav .btn{width:auto}
+.bar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--info)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.ov{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.ov ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px}
+.ov a{color:var(--ink);text-decoration:none;display:flex;gap:10px;padding:6px 8px;border-radius:6px;font-size:14px}
+.ov a:hover{background:var(--panel2)}
+.ov a .mono{color:var(--muted);font-size:12px;min-width:46px}
+.principles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px}
+.principles div{border-top:2px solid var(--ink);padding-top:8px;font-size:14px}
+.principles b{display:block}
+pre.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto;font-size:12px}
+</style>
+
+<header class="top"><div class="wrap top-in">
+  <div class="brand"><span class="stub">047</span> AI Parking Guard <span class="tag">prototype v0.1</span></div>
+  <nav class="tabs" id="tabs">
+    <a href="#tong-quan">Tổng quan</a>
+    <a href="#nhan-vien">Nhân viên</a>
+    <a href="#quay">Quầy</a>
+    <a href="#lap-dat">Lắp đặt</a>
+    <a href="#chu-quan">Chủ quán</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+
+<!-- ============ TỔNG QUAN ============ -->
+<section class="view" id="v-tong-quan">
+  <div class="sec-h"><h1 style="font-size:30px">Bốn màn hình, một hệ thống trông xe</h1></div>
+  <p class="lead">Prototype bấm được cho quán thử nghiệm "Cơm tấm Cô Ba" với 1 camera bãi xe (6 ô A1–A6) và 1 camera cửa. Dữ liệu là ví dụ. Ở tab Nhân viên và Quầy, dùng dải "Mô phỏng" để tạo cảnh báo và xem cả hai màn hình phản ứng cùng lúc.</p>
+  <div class="principles">
+    <div><b>Đọc trong 2 giây</b>Ô nào, chuyện gì, hai ảnh đối chiếu, một nút lớn.</div>
+    <div><b>Không buộc tội</b>"Kiểm tra xe", không bao giờ "trộm". Loa ngoài không tự bật ban ngày.</div>
+    <div><b>Phản hồi là nhãn</b>5 kết quả sau khi ra xem, dùng để đo báo giả và chỉnh ngưỡng.</div>
+    <div><b>Lỗi to hơn bình thường</b>Mất camera thì nói rõ ô nào đang không được trông.</div>
+  </div>
+  <h2 style="font-size:20px;margin:28px 0 12px">Danh sách màn hình</h2>
+  <div class="overview-grid" id="ovlist"></div>
+  <h2 style="font-size:20px;margin:28px 0 12px">Luồng cảnh báo ban ngày</h2>
+<pre class="mermaid">
+flowchart TD
+  A[Xe ô A3 qua vạch ra] --> B{Gộp luật theo lượt rời}
+  B -->|R1 + R8 điểm cao| C[Cảnh báo CỨNG]
+  B -->|Vùng xám| S[Thông báo MỀM: chỉ điện thoại]
+  B -->|Khớp chủ hoặc đang xếp xe| Z[Đóng phiếu im lặng]
+  C --> D[Quầy nhấp đỏ + chuông, điện thoại đang mở cùng reo]
+  D -->|Tôi ra xem| E[Mọi máy thấy ai đang xem]
+  D -->|30 giây không ai nhận| F[Nhắc chuông lần 2, ghi chưa nhận. Không bật loa]
+  E --> H[Chọn 1 trong 7 kết quả = nhãn]
+</pre>
+  <h2 style="font-size:20px;margin:28px 0 12px">Luồng lắp đặt</h2>
+<pre class="mermaid">
+flowchart LR
+  L1[Máy chạy] --> L2[Tìm camera] --> L3[Vai trò camera] --> L4[Sự kiện đầu ghi] --> L5[Chấm 4 điểm] --> L6[Ô đỗ, vạch ra] --> L7[Lịch, thiết bị] --> L8[Nghiệm thu] --> L9{Xếp loại}
+  L9 -->|Đầy đủ| A[Chạy thử 14 ngày]
+  L9 -->|Chỉ ngoài giờ| B[Chỉ R0]
+  L9 -->|Không hỗ trợ| C[Đổi góc hoặc thiết bị]
+</pre>
+</section>
+
+<!-- ============ NHÂN VIÊN ============ -->
+<section class="view" id="v-nhan-vien">
+  <div class="sec-h"><h1 style="font-size:26px">App nhân viên</h1><span class="tag">MVP: trang web mở sẵn trên điện thoại trong Wi-Fi quán · P2: app Android</span></div>
+  <p class="lead">Điện thoại của nhân viên phục vụ, cùng nhận cảnh báo với màn quầy. Ở MVP đây là trang web để mở sẵn, chỉ reo khi màn hình đang bật. App Android ở P2 dùng cùng giao diện và nhận được cả khi khóa màn hình.</p>
+  <div class="sim" data-sim></div>
+  <div class="stage">
+    <div class="phone"><div class="screen" id="phone"></div></div>
+    <div class="notes" id="phone-notes"></div>
+  </div>
+</section>
+
+<!-- ============ QUẦY ============ -->
+<section class="view" id="v-quay">
+  <div class="sec-h"><h1 style="font-size:26px">Màn hình quầy</h1><span class="tag">PC bán hàng hoặc tablet cũ</span></div>
+  <p class="lead">Đọc được từ 1 mét. Trái là sơ đồ bãi xe vẽ theo mét từ bước hiệu chỉnh, phải là dòng sự kiện, nút xếp xe và nút "quán đang vắng". Đây là nơi nhận cảnh báo chính ở MVP; cảnh báo cứng phủ màn hình ngay và nhắc chuông sau 30 giây nếu chưa ai nhận.</p>
+  <div class="sim" data-sim></div>
+  <div class="counter-frame"><div class="counter" id="counter"></div></div>
+  <div class="notes" style="margin-top:14px;max-width:72ch">
+    <h3>Khi PC đang mở phần mềm bán hàng</h3>
+    <p>App khay Windows hiện thông báo nổi luôn-ở-trên (góc phải dưới) và phát chuông qua loa máy. Bấm vào mở thẻ cảnh báo. Thông báo nổi hiện trong prototype khi bạn bật "Phần mềm bán hàng đang che" ở dải mô phỏng.</p>
+  </div>
+</section>
+
+<!-- ============ LẮP ĐẶT ============ -->
+<section class="view" id="v-lap-dat">
+  <div class="sec-h"><h1 style="font-size:26px">Lắp đặt và hiệu chỉnh</h1><span class="tag">Người lắp đặt · laptop hoặc điện thoại trong LAN</span></div>
+  <p class="lead">9 bước, khoảng 20–40 phút. Mỗi bước có kiểm tra tự động; bước 8 là cổng nghiệm thu quyết định quán được xếp loại Đầy đủ, Chỉ ngoài giờ hay Không hỗ trợ.</p>
+  <div class="app" id="inst"></div>
+</section>
+
+<!-- ============ CHỦ QUÁN ============ -->
+<section class="view" id="v-chu-quan">
+  <div class="sec-h"><h1 style="font-size:26px">Chủ quán</h1><span class="tag">Điện thoại hoặc PC · cần mã PIN</span></div>
+  <p class="lead">Trả lời ba câu: hệ thống có đang trông không, hôm nay có chuyện gì, có việc gì cần mình làm không.</p>
+  <div class="app" id="owner"></div>
+</section>
+</main>
+
+<script>
+/* ---------------- helpers ---------------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const T0=new Date(2026,10,21,19,42,0).getTime(), R0=Date.now();
+const now=()=>new Date(T0+(Date.now()-R0));
+const hhmm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const hhmmss=d=>hhmm(d)+':'+pad(d.getSeconds());
+const atToday=(h,m)=>new Date(2026,10,21,h,m,0);
+const dur=(from)=>{const m=Math.max(0,Math.round((now()-from)/60000));return m<60?m+' phút':Math.floor(m/60)+' giờ '+pad(m%60)};
+
+/* homography */
+function solve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}return M.map((r,i)=>r[n]/r[i])}
+function homog(src,dst){const A=[],b=[];for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}const h=solve(A,b);h.push(1);return h}
+const P=(h,[x,y])=>{const w=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]};
+const pts=a=>a.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ');
+
+/* scene: camera above shop door looking out to sidewalk. ground x 0..7 m, y 0 (shop) .. 4.5 m (street) */
+const GW=7,GD=4.5;
+const HS=homog([[0,0],[GW,0],[GW,GD],[0,GD]],[[20,356],[620,356],[468,148],[172,148]]);
+const SLOTDEF=[0,1,2,3,4,5].map(i=>({id:'A'+(i+1),x0:0.55+i*1.0,x1:1.45+i*1.0,y0:0.9,y1:2.9}));
+const BIKECOL=['#B33A3A','#2F5D8C','#2E2E2E','#C9C9C9','#7A4E9A','#D98E2B'];
+
+function bikeSVG(cx,cy,s,col,hi){ // rear view at ground point, s = px per metre
+  const w=0.62*s,h=1.05*s,wh=0.12*s;
+  return `<g>${hi?`<rect x="${(cx-w*0.8).toFixed(1)}" y="${(cy-h-6).toFixed(1)}" width="${(w*1.6).toFixed(1)}" height="${(h+12).toFixed(1)}" fill="none" stroke="var(--alert)" stroke-width="3" rx="4"/>`:''}
+  <ellipse cx="${cx}" cy="${cy}" rx="${(w*0.55).toFixed(1)}" ry="${(0.06*s).toFixed(1)}" fill="#000" opacity=".25"/>
+  <rect x="${(cx-wh/2).toFixed(1)}" y="${(cy-0.5*s).toFixed(1)}" width="${wh.toFixed(1)}" height="${(0.5*s).toFixed(1)}" rx="${(wh/2).toFixed(1)}" fill="#1b1b1b"/>
+  <path d="M${(cx-w/2).toFixed(1)} ${(cy-0.42*s).toFixed(1)} q${(w/2).toFixed(1)} ${(0.12*s).toFixed(1)} ${w.toFixed(1)} 0 l${(-0.06*s).toFixed(1)} ${(-0.42*s).toFixed(1)} h${(-(w-0.12*s)).toFixed(1)} z" fill="${col}"/>
+  <rect x="${(cx-w*0.38).toFixed(1)}" y="${(cy-0.9*s).toFixed(1)}" width="${(w*0.76).toFixed(1)}" height="${(0.1*s).toFixed(1)}" rx="3" fill="#222"/>
+  <rect x="${(cx-0.07*s).toFixed(1)}" y="${(cy-0.5*s).toFixed(1)}" width="${(0.14*s).toFixed(1)}" height="${(0.07*s).toFixed(1)}" fill="#E25B4A"/>
+  <line x1="${(cx-w*0.62).toFixed(1)}" y1="${(cy-h).toFixed(1)}" x2="${(cx+w*0.62).toFixed(1)}" y2="${(cy-h).toFixed(1)}" stroke="#222" stroke-width="${Math.max(1.5,0.03*s).toFixed(1)}"/>
+  <circle cx="${(cx-w*0.62).toFixed(1)}" cy="${(cy-h-0.06*s).toFixed(1)}" r="${(0.04*s).toFixed(1)}" fill="#333"/><circle cx="${(cx+w*0.62).toFixed(1)}" cy="${(cy-h-0.06*s).toFixed(1)}" r="${(0.04*s).toFixed(1)}" fill="#333"/>
+  </g>`;
+}
+function scaleAt(x,y){const a=P(HS,[x-0.5,y]),b=P(HS,[x+0.5,y]);return b[0]-a[0]}
+
+/* opts: {slots:true, occupied:{A1:true}, hi:'A3', exit:true, masks:[], grid:H|null, calPts:[], ir:false, cam:'CAM 01 · Bãi xe', taker:false} */
+function sceneSVG(o={}){
+  const ir=o.ir, ts=o.ts||hhmmss(now());
+  let s=`<svg viewBox="0 0 640 360" class="scene" role="img" aria-label="Khung hình ${esc(o.cam||'camera bãi xe')}">
+  <defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#20262b" opacity=".85"/><line x1="0" y1="0" x2="0" y2="8" stroke="#555" stroke-width="3"/></pattern></defs>
+  <rect width="640" height="360" fill="${ir?'#3a3d3f':'var(--scene-sky)'}"/>
+  <rect y="40" width="640" height="90" fill="${ir?'#2f3133':'var(--scene-wall)'}"/>
+  ${[30,140,250,360,470,560].map((x,i)=>`<rect x="${x}" y="${52+(i%2)*4}" width="70" height="${60-(i%2)*6}" fill="${ir?'#262829':'#5a646b'}" opacity=".8"/>`).join('')}
+  <polygon points="0,130 640,130 640,${P(HS,[GW,GD])[1]} 0,${P(HS,[0,GD])[1]}" fill="${ir?'#2a2c2d':'var(--scene-road)'}"/>
+  <line x1="0" y1="139" x2="640" y2="139" stroke="#cfcfcf" stroke-dasharray="18 14" stroke-width="2" opacity=".6"/>
+  <polygon points="${pts([[0,0],[GW,0],[GW,GD],[0,GD]].map(p=>P(HS,p)))}" fill="${ir?'#4d5052':'var(--scene-ground)'}"/>`;
+  // tiles 0.5 m
+  for(let x=0;x<=GW+1e-6;x+=0.5){const a=P(HS,[x,0]),b=P(HS,[x,GD]);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--scene-tile)" stroke-width="1"/>`}
+  for(let y=0;y<=GD+1e-6;y+=0.5){const a=P(HS,[0,y]),b=P(HS,[GW,y]);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--scene-tile)" stroke-width="1"/>`}
+  // bikes far to near
+  const occ=o.occupied||{};
+  SLOTDEF.forEach((d,i)=>{ if(occ[d.id]){const cx=(d.x0+d.x1)/2, gy=1.5; const [px,py]=P(HS,[cx,gy]); s+=bikeSVG(px,py,scaleAt(cx,gy),BIKECOL[i],o.hi===d.id)} });
+  if(o.taker){const [px,py]=P(HS,[2.95,3.2]);const k=scaleAt(2.95,3.2);s+=`<g opacity=".95"><circle cx="${px}" cy="${py-1.55*k}" r="${0.13*k}" fill="#2b2b2b"/><rect x="${px-0.2*k}" y="${py-1.4*k}" width="${0.4*k}" height="${0.65*k}" rx="${0.08*k}" fill="#1f1f1f"/><rect x="${px-0.17*k}" y="${py-0.78*k}" width="${0.34*k}" height="${0.78*k}" fill="#3e4a5a"/></g>`}
+  if(o.slots){SLOTDEF.forEach(d=>{const on=!o.slotOff||!o.slotOff[d.id];const poly=[[d.x0,d.y0],[d.x1,d.y0],[d.x1,d.y1],[d.x0,d.y1]].map(p=>P(HS,p));const c=P(HS,[(d.x0+d.x1)/2,d.y0+0.25]);
+    s+=`<g data-slot="${d.id}" style="cursor:${o.slotOff?'pointer':'default'}"><polygon points="${pts(poly)}" fill="${on?'rgba(242,194,48,.22)':'rgba(0,0,0,.05)'}" stroke="${on?'#F2C230':'#888'}" stroke-width="2" ${on?'':'stroke-dasharray="6 5"'}/>
+    <rect x="${c[0]-15}" y="${c[1]-11}" width="30" height="18" rx="3" fill="${on?'#F2C230':'#888'}"/><text x="${c[0]}" y="${c[1]+2}" text-anchor="middle" font-family="Roboto Mono,monospace" font-size="12" font-weight="700" fill="#2A2100">${d.id}</text></g>`})}
+  if(o.exit){const a=P(HS,[0,4.05]),b=P(HS,[GW,4.05]),m=P(HS,[3.5,4.05]);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#3CCB8A" stroke-width="4"/><path d="M${m[0]-12} ${m[1]-4} l12 -18 l12 18 z" fill="#3CCB8A"/><text x="${m[0]+18}" y="${m[1]-8}" font-size="13" font-weight="700" fill="#3CCB8A" font-family="Be Vietnam Pro,sans-serif">Vạch ra (hướng ra đường)</text>`}
+  (o.masks||[]).forEach(m=>{s+=`<g><rect x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}" fill="url(#hatch)"/><text x="${m.x+8}" y="${m.y+18}" font-size="12" font-weight="700" fill="#fff" font-family="Be Vietnam Pro,sans-serif">${esc(m.label)}</text></g>`});
+  if(o.grid){for(let x=-2;x<=10;x++){const a=P(o.grid,[x,-1]),b=P(o.grid,[x,6]);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#00E0FF" stroke-width="1.5" opacity=".9"/>`}
+    for(let y=-1;y<=6;y++){const a=P(o.grid,[-2,y]),b=P(o.grid,[10,y]);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#00E0FF" stroke-width="1.5" opacity=".9"/>`}}
+  (o.calPts||[]).forEach((p,i)=>{s+=`<g><circle cx="${p[0]}" cy="${p[1]}" r="11" fill="#FF3B8B" stroke="#fff" stroke-width="2"/><text x="${p[0]}" y="${p[1]+4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Roboto Mono,monospace">${i+1}</text></g>`});
+  if((o.calPts||[]).length===4)s+=`<polygon points="${pts(o.calPts)}" fill="none" stroke="#FF3B8B" stroke-width="2" stroke-dasharray="6 4"/>`;
+  s+=`<rect x="0" y="0" width="640" height="26" fill="#000" opacity=".45"/><text x="10" y="18" font-family="Roboto Mono,monospace" font-size="13" fill="#fff">${esc(o.cam||'CAM 01 · Bãi xe')}${ir?' · IR':''}</text><text x="630" y="18" text-anchor="end" font-family="Roboto Mono,monospace" font-size="13" fill="#fff">21-11-2026 ${ts}</text>`;
+  if(o.lost)s+=`<rect width="640" height="360" fill="#111" opacity=".85"/><text x="320" y="185" text-anchor="middle" font-size="22" font-weight="700" fill="#FF5A4F" font-family="Be Vietnam Pro,sans-serif">Mất hình</text>`;
+  return s+'</svg>';
+}
+
+/* person crop. head is blurred on purpose: crops are for comparison, not identification */
+let pid=0;
+function personSVG({shirt,pants,helmet,ts,bag}){
+  const id='pb'+(pid++);
+  return `<svg viewBox="0 0 120 160" role="img" aria-label="Ảnh cắt người, ${esc(ts)}"><defs><filter id="${id}"><feGaussianBlur stdDeviation="3"/></filter><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa3a8"/><stop offset="1" stop-color="#6f777c"/></linearGradient></defs>
+  <rect width="120" height="160" fill="url(#${id}g)"/>
+  <g filter="url(#${id})"><circle cx="60" cy="36" r="15" fill="#b98d70"/></g>
+  ${helmet?`<path d="M43 36 a17 17 0 0 1 34 0 z" fill="${helmet}"/><rect x="42" y="34" width="36" height="4" rx="2" fill="#333"/>`:`<path d="M45 30 q15 -16 30 0 q-2 -10 -15 -10 q-13 0 -15 10z" fill="#1d1d1d"/>`}
+  <path d="M34 62 q26 -12 52 0 l6 52 h-64 z" fill="${shirt}"/>
+  <rect x="38" y="112" width="44" height="44" fill="${pants}"/><rect x="59" y="118" width="2" height="38" fill="#00000055"/>
+  ${bag?`<rect x="78" y="78" width="16" height="22" rx="3" fill="${bag}"/>`:''}
+  <rect y="146" width="120" height="14" fill="#000" opacity=".5"/><text x="4" y="157" font-family="Roboto Mono,monospace" font-size="10" fill="#fff">${esc(ts)}</text></svg>`;
+}
+function beep(kind){try{const C=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)());const seq=kind==='hard'?[660,880,1100]:kind==='night'?[900,600,900,600]:kind==='lost'?[330,250]:[990];seq.forEach((f,i)=>{const o=C.createOscillator(),g=C.createGain();o.frequency.value=f;o.connect(g);g.connect(C.destination);const t=C.currentTime+i*0.18;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.15,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);o.start(t);o.stop(t+0.17)})}catch(e){}}
+
+/* ---------------- shared state ---------------- */
+const S={
+  site:{name:'Cơm tấm Cô Ba',phase:'LIVE',shadowDay:5},
+  slots:{A1:{st:'OCC',t:'041',since:atToday(18,30)},A2:{st:'EMPTY'},A3:{st:'OCC',t:'047',since:atToday(18,55)},A4:{st:'UNK'},A5:{st:'OCC',t:'049',since:atToday(19,20)},A6:{st:'OCC',t:'050',since:atToday(19,40)}},
+  alert:null, rearrange:null, camLost:false, counterOn:false, unattended:null, confirmTheft:false, posCover:false, phoneView:'home', ticketSel:null, shadowQueue:3,
+  events:[
+    {t:'19:40',c:'',x:'Phiếu <b class="mono">050</b> mở · ô A6'},
+    {t:'19:31',c:'',x:'Phiếu <b class="mono">038</b> đóng · chủ xe lấy xe · ô A2'},
+    {t:'19:12',c:'',x:'Xếp xe 10 phút · Minh bật'},
+    {t:'18:58',c:'amb',x:'Xem giúp ô A2 · <b>Bình thường</b> (Hoa)'},
+  ],
+  staff:'Hoa'
+};
+const occMap=()=>Object.fromEntries(Object.entries(S.slots).filter(([k,v])=>v.st==='OCC'||v.st==='ALERT').map(([k])=>[k,true]));
+function pushEv(c,x){S.events.unshift({t:hhmm(now()),c,x});S.events=S.events.slice(0,8)}
+
+const ALERTS={
+  HARD:()=>({level:'HARD',slot:'A3',t:'047',arr:'18:55',at:now(),status:'NEW',esc:30,
+    reasons:[['Người dắt xe không giống người đã đến','R1'],['Không thấy ai đi ra từ cửa quán trong 90 giây trước','R8'],['Xe bị dắt bộ, chưa nổ máy','R6']],
+    a:{shirt:'#3B7DD8',pants:'#2b2f3a',helmet:'#F1F1F1',ts:'18:55:12',bag:'#C0392B'},b:{shirt:'#1f1f1f',pants:'#3e4a5a',helmet:null,ts:'19:42:07'}}),
+  SOFT:()=>({level:'SOFT',slot:'A5',t:'049',arr:'19:20',at:now(),status:'NEW',
+    reasons:[['Người lấy xe hơi khác người đã đến (mặc thêm áo khoác?)','R1 · vùng xám'],['Có người đi ra từ cửa 20 giây trước','R8 ổn']],
+    a:{shirt:'#E8E1D0',pants:'#4a3b2a',helmet:'#D44',ts:'19:20:40'},b:{shirt:'#5A6B3B',pants:'#4a3b2a',helmet:'#D44',ts:'19:43:02'}}),
+  NIGHT:()=>({level:'NIGHT',slot:null,at:new Date(2026,10,21,23,14,22),status:'NEW',siren:true,
+    reasons:[['Có người vào khu để xe lúc 23:14, ngoài giờ mở cửa','R0'],['Sự kiện từ đầu ghi: xâm nhập vùng, lọc người','R0']]})
+};
+let escTimer=null;
+function startAlert(kind){
+  clearInterval(escTimer);
+  const al=ALERTS[kind]();
+  if(S.site.phase==='SHADOW'&&kind!=='NIGHT'){S.shadowQueue++;pushEv('', `Chạy thử: 1 cảnh báo ${kind==='HARD'?'cứng':'mềm'} ô ${al.slot} vào hàng duyệt (không gửi nhân viên)`);renderAll();return}
+  S.alert=al; S.phoneView='alert';
+  if(al.slot){S.slots[al.slot].st='ALERT'}
+  pushEv(kind==='SOFT'?'amb':'red', kind==='SOFT'?`Xem giúp ô ${al.slot} · phiếu <b class="mono">${al.t}</b>`:kind==='HARD'?`Kiểm tra xe ô ${al.slot} · phiếu <b class="mono">${al.t}</b> · quầy và điện thoại đang reo`:`Ngoài giờ: có người vào khu để xe`);
+  beep(kind==='HARD'?'hard':kind==='NIGHT'?'night':'soft');
+  if(kind==='HARD'){escTimer=setInterval(()=>{if(!S.alert||S.alert.status!=='NEW'){clearInterval(escTimer);return}S.alert.esc--;if(S.alert.esc<=0){S.alert.status='UNACK';clearInterval(escTimer);pushEv('red','Chưa ai nhận sau 30 giây · nhắc chuông lần 2, ghi "chưa nhận"');beep('hard')}renderAll()},1000)}
+  renderAll();
+}
+function ack(){if(!S.alert)return;S.alert.status='ACKED';S.alert.by=S.staff;S.alert.siren=false;clearInterval(escTimer);S.phoneView='outcome';pushEv(S.alert.level==='SOFT'?'amb':'red',`${S.staff} đang ra xem ô ${S.alert.slot||'bãi xe'}`);renderAll()}
+const OUTC={owner:'Đúng chủ xe',acquaintance:'Người quen hoặc lấy hộ',staff:'Nhân viên dắt xe',false_detection:'Hệ thống nhận nhầm',suspicious_checked:'Đáng ngờ, đã kiểm tra, ổn',unknown:'Không rõ',normal:'Bình thường',theft:'Mất xe, đã báo chủ quán'};
+function outcome(k){const al=S.alert;if(!al)return;al.outcome=k;
+  S.confirmTheft=false;
+  if(al.slot){S.slots[al.slot]=(k==='false_detection')?{...S.slots[al.slot],st:'OCC'}:{st:'EMPTY'}}
+  pushEv(k==='theft'?'red':'',`Ô ${al.slot||'bãi xe'} · <b>${OUTC[k]}</b> (${S.staff})${al.t?` · phiếu <b class="mono">${al.t}</b> đóng`:''}`);
+  S.phoneView='done';S.lastOutcome=k;S.alert=null;renderAll()}
+function clearAll(){clearInterval(escTimer);S.alert=null;S.confirmTheft=false;S.phoneView='home';Object.values(S.slots).forEach(v=>{if(v.st==='ALERT')v.st='OCC'});renderAll()}
+function setRearrange(min){if(min){S.rearrange={by:S.staff,ends:Date.now()+min*60000};pushEv('',`Xếp xe ${min} phút · ${S.staff} bật`)}else{S.rearrange=null;pushEv('','Xếp xe kết thúc')}renderAll()}
+function toggleLost(){S.camLost=!S.camLost;if(S.camLost){beep('lost');pushEv('red','Camera Bãi xe mất hình · không trông được ô A1–A6')}else pushEv('','Đã trông lại từ '+hhmm(now()));renderAll()}
+const remain=()=>{if(!S.rearrange)return'';const s=Math.max(0,Math.round((S.rearrange.ends-Date.now())/1000));if(s===0){S.rearrange=null;return''}return pad(Math.floor(s/60))+':'+pad(s%60)};
+
+/* ---------------- sim bar ---------------- */
+function renderSim(){
+  $$('[data-sim]').forEach(el=>{el.innerHTML=`<b>Mô phỏng</b>
+  <button class="chip red" data-act="hard">Cảnh báo cứng ô A3</button>
+  <button class="chip amb" data-act="soft">Thông báo mềm ô A5</button>
+  <button class="chip" data-act="night">Ngoài giờ 23:14</button>
+  <button class="chip" data-act="lost">${S.camLost?'Cắm lại camera':'Rút camera'}</button>
+  ${S.alert&&S.alert.status==='NEW'&&S.alert.level==='HARD'?`<button class="chip" data-act="skip">Bỏ qua 30 giây</button>`:''}
+  <button class="chip" data-act="reset">Đặt lại</button>
+  <label class="switch"><input type="checkbox" data-act="shadow" ${S.site.phase==='SHADOW'?'checked':''}> Đang chạy thử</label>
+  <label class="switch"><input type="checkbox" data-act="pos" ${S.posCover?'checked':''}> Phần mềm bán hàng đang che</label>`})
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='hard')startAlert('HARD');else if(a==='soft')startAlert('SOFT');else if(a==='night')startAlert('NIGHT');
+  else if(a==='lost')toggleLost();else if(a==='reset'){clearAll();S.camLost=false;S.rearrange=null;renderAll()}
+  else if(a==='skip'){if(S.alert){S.alert.esc=1}}
+  else if(a==='cstart'){S.counterOn=true;beep('soft');renderAll()}
+  else if(a==='unatt'){S.unattended=S.unattended?null:{ends:atToday(21,0)};pushEv('',S.unattended?'Quán đang vắng đến 21:00 · bật báo khi có người vào bãi (R0)':'Tắt chế độ quán vắng');renderAll()}
+  else if(a==='theft1'){S.confirmTheft=true;renderAll()}
+  else if(a==='shadow'){S.site.phase=b.checked?'SHADOW':'LIVE';renderAll()}
+  else if(a==='pos'){S.posCover=b.checked;renderAll()}
+  else if(a==='ack')ack();else if(a==='out')outcome(b.dataset.k);
+  else if(a==='rear')setRearrange(+b.dataset.m);else if(a==='rearoff')setRearrange(0);
+  else if(a==='siren'){if(S.alert){S.alert.siren=false;pushEv('','Đã tắt còi');renderAll()}}
+  else if(a==='home'){S.phoneView='home';renderAll()}
+  else if(a==='pv'){S.phoneView=b.dataset.v;S.ticketSel=b.dataset.t||null;renderAll()}
+  else if(a==='other'){S.alert.by='Minh';S.alert.status='ACKED';clearInterval(escTimer);pushEv('red','Minh đang ra xem ô '+S.alert.slot);S.phoneView='other';renderAll()}
+});
+
+/* ---------------- phone ---------------- */
+function statusBands(){
+  let s='';
+  if(S.camLost)s+=`<div class="band red" role="alert">● Camera Bãi xe mất hình. Đang không trông được ô A1–A6.</div>`;
+  if(S.site.phase==='SHADOW')s+=`<div class="band blue">Đang chạy thử ngày ${S.site.shadowDay}/14. Cảnh báo chưa gửi tới bạn.</div>`;
+  if(S.rearrange)s+=`<div class="band blue">Đang xếp xe · còn <span class="mono" data-remain>${remain()}</span> · ${esc(S.rearrange.by)} bật <button class="link" style="margin-left:auto;padding:0;color:inherit" data-act="rearoff">Xong sớm</button></div>`;
+  return s;
+}
+function ticketRows(click){
+  return Object.entries(S.slots).map(([id,v])=>{
+    if(v.st==='EMPTY')return'';
+    if(v.st==='UNK')return`<div class="ticket unk"><span class="tno">???</span><div><b>Ô ${id}</b><div class="meta">Không rõ · bị che khuất</div></div><span class="pill grey">Không rõ</span></div>`;
+    return`<button class="ticket" ${click?`data-act="pv" data-v="ticket" data-t="${id}"`:''}><span class="tno">${v.t}</span><div><b>Ô ${id}</b><div class="meta">Đến ${hhmm(v.since)} · ${dur(v.since)}</div></div>${v.st==='ALERT'?'<span class="pill red">Kiểm tra</span>':'<span class="pill ok">Đang trông</span>'}</button>`}).join('');
+}
+function phoneHome(){
+  const n=Object.values(S.slots).filter(v=>v.st==='OCC'||v.st==='ALERT').length;
+  return`<div class="scroll"><div class="p-pad">
+  <div class="row between"><div><div class="muted" style="font-size:13px">Ca tối · ${esc(S.staff)}</div><h2 style="font-size:22px">${esc(S.site.name)}</h2></div><span class="pill ${S.camLost?'red':'ok'}">${S.camLost?'Mất trông':'Đang trông'}</span></div>
+  ${statusBands()}
+  <div class="card row between"><div><div class="kpi">${n}</div><div class="muted" style="font-size:13px">xe đang trông</div></div><div style="text-align:right"><div class="kpi" style="font-size:24px">0</div><div class="muted" style="font-size:13px">cần xem</div></div></div>
+  ${S.rearrange?'':`<div class="card"><b>Sắp xếp lại xe?</b><div class="muted" style="font-size:13px;margin-bottom:8px">Trong lúc xếp, xe dịch dưới 3 m không báo.</div><div class="grid3" style="grid-template-columns:repeat(3,1fr);gap:8px"><button class="btn blue sm" data-act="rear" data-m="5">5 phút</button><button class="btn blue sm" data-act="rear" data-m="10">10 phút</button><button class="btn blue sm" data-act="rear" data-m="15">15 phút</button></div></div>`}
+  <div class="row between"><b>Xe đang trông</b><span class="muted" style="font-size:13px">Camera bãi xe</span></div>
+  <div style="display:flex;flex-direction:column;gap:6px">${ticketRows(true)}</div>
+  </div></div>${phoneNav('home')}`;
+}
+function phoneNav(on){return`<nav class="navbar"><button class="${on==='home'?'on':''}" data-act="home">Trang chính</button><button class="${on==='hist'?'on':''}" data-act="pv" data-v="hist">Hôm nay</button><button class="${on==='me'?'on':''}" data-act="pv" data-v="me">Tôi</button></nav>`}
+function phoneAlert(){
+  const al=S.alert;
+  if(al.level==='NIGHT')return phoneNight();
+  const soft=al.level==='SOFT';
+  return`<div class="alert-head ${soft?'amb':''}"><div class="mono" style="font-size:12px;opacity:.9">${soft?'XEM GIÚP':'CẦN RA XEM NGAY'} · ${hhmmss(al.at)}</div><h2>${soft?`Xe ô ${al.slot} vừa rời, chưa chắc là chủ xe`:`KIỂM TRA XE Ô ${al.slot}`}</h2><div style="font-size:13px;opacity:.95">Phiếu <b class="mono">${al.t}</b> · đến lúc ${al.arr}</div></div>
+  <div class="scroll"><div class="p-pad" style="padding-top:12px">
+  ${al.level==='HARD'&&al.status==='NEW'?`<div class="band amb">Quầy cũng đang reo · nhắc lại sau <b class="mono">&nbsp;${al.esc}s&nbsp;</b></div>`:''}
+  ${al.status==='UNACK'?`<div class="band red">Chưa ai nhận sau 30 giây. Đã nhắc chuông lần 2.</div>`:''}
+  <div class="pair"><figure><figcaption>Người đến bằng xe này<br><span class="muted mono">${al.arr}</span></figcaption>${personSVG(al.a)}</figure><figure><figcaption>Người đang ${soft?'lấy':'dắt'} xe<br><span class="muted mono">bây giờ</span></figcaption>${personSVG(al.b)}</figure></div>
+  <ul class="reasons">${al.reasons.map(([t,r])=>`<li><span class="dot" style="background:${soft?'var(--warn)':'var(--alert)'};margin-top:7px"></span><span>${t}</span><span class="r">${r}</span></li>`).join('')}</ul>
+  ${sceneSVG({occupied:occMap(),hi:al.slot,taker:!soft,exit:true,ts:hhmmss(al.at)})}
+  </div></div>
+  <div style="padding:12px 16px 16px;display:flex;flex-direction:column;gap:6px;background:var(--panel);border-top:1px solid var(--line)">
+  ${soft?`<div class="grid2" style="grid-template-columns:1fr 1fr;gap:8px"><button class="btn ghost" data-act="out" data-k="normal">Bình thường</button><button class="btn amb" data-act="ack">Ra xem</button></div>`
+  :`<button class="btn red" data-act="ack" style="min-height:64px;font-size:19px">Tôi ra xem</button><button class="link" data-act="other">Có người khác đang xem (mô phỏng Minh nhận)</button>`}
+  </div>`;
+}
+function phoneNight(){
+  const al=S.alert;
+  return`<div class="night" style="flex:1;display:flex;flex-direction:column;min-height:0">
+  <div style="padding:16px"><div class="mono" style="color:#FF5A4F;font-size:12px">BÁO ĐỘNG NGOÀI GIỜ · 23:14:22</div><h2 style="font-size:26px;color:#FF5A4F;margin-top:4px">Có người vào khu để xe</h2><div style="font-size:14px;opacity:.85">Quán đóng cửa từ 22:00.</div></div>
+  <div class="scroll"><div class="p-pad">
+  ${al.siren?`<div class="band red blink">Còi và đèn camera đang bật</div>`:`<div class="band" style="background:#1E2A33;color:#ddd">Còi đã tắt · ${esc(S.staff)}</div>`}
+  ${sceneSVG({occupied:{A1:true,A4:true},ir:true,taker:true,ts:'23:14:22'})}
+  <ul class="reasons" style="color:#eee">${al.reasons.map(([t,r])=>`<li><span class="dot" style="background:#FF5A4F;margin-top:7px"></span><span>${t}</span><span class="r" style="color:#aaa;border-color:#444">${r}</span></li>`).join('')}</ul>
+  <div class="card" style="font-size:14px">Cần gọi công an? Số <b class="mono" style="user-select:all">113</b>. App không tự gọi.</div>
+  </div></div>
+  <div style="padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px">
+  ${al.siren?`<button class="btn" style="background:#fff;color:#111" data-act="siren">Tắt còi</button>`:''}
+  <button class="btn red" data-act="ack">Tôi đang kiểm tra</button>
+  </div></div>`;
+}
+function phoneOutcome(){
+  const al=S.alert;
+  return`<div class="alert-head" style="background:var(--ink);color:var(--paper)"><div class="mono" style="font-size:12px;opacity:.8">ĐANG RA XEM · ${esc(S.staff)}</div><h2 style="font-size:22px">Ô ${al.slot||'bãi xe'}: chuyện gì đã xảy ra?</h2><div style="font-size:13px;opacity:.85">Mọi máy khác đã thấy bạn đang ra xem.</div></div>
+  <div class="scroll"><div class="p-pad" style="padding-top:12px"><div class="outcomes">
+  <button class="btn ghost" data-act="out" data-k="owner"><span><span style="color:var(--ok)">●</span> Đúng chủ xe<small>Người đến bằng xe này lấy xe</small></span></button>
+  <button class="btn ghost" data-act="out" data-k="acquaintance"><span><span style="color:var(--ok)">●</span> Người quen hoặc lấy hộ<small>Người nhà, bạn của khách</small></span></button>
+  <button class="btn ghost" data-act="out" data-k="staff"><span><span style="color:var(--info)">●</span> Nhân viên dắt xe<small>Lần sau nhớ bật Xếp xe</small></span></button>
+  <button class="btn ghost" data-act="out" data-k="false_detection"><span><span style="color:var(--muted)">●</span> Hệ thống nhận nhầm<small>Không có xe nào rời đi</small></span></button>
+  <div class="grid2" style="grid-template-columns:1fr 1fr;gap:8px"><button class="btn ghost sm" data-act="out" data-k="suspicious_checked">Đáng ngờ, đã hỏi, ổn</button><button class="btn ghost sm" data-act="out" data-k="unknown">Không rõ</button></div>
+  ${S.confirmTheft?`<button class="btn red" data-act="out" data-k="theft"><span>Bấm lần nữa để xác nhận mất xe<small style="color:#fff;opacity:.9">Chủ quán nhận báo ngay, clip được giữ để trình báo</small></span></button>`
+  :`<button class="btn red" data-act="theft1"><span>Mất xe<small style="color:#fff;opacity:.9">Xe đã bị lấy đi, không phải chủ xe</small></span></button>`}
+  </div><p class="muted" style="font-size:13px;margin:0">Câu trả lời giúp hệ thống bớt báo nhầm ở quán mình.</p></div></div>`;
+}
+function phoneDone(){
+  const k=S.lastOutcome,bad=k==='theft';
+  return`<div class="scroll"><div class="p-pad" style="padding-top:40px;align-items:center;text-align:center">
+  <div style="width:72px;height:72px;border-radius:50%;background:${bad?'var(--alert-bg)':'var(--ok-bg)'};color:${bad?'var(--alert)':'var(--ok)'};display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800">${bad?'!':'✓'}</div>
+  <h2 style="font-size:22px">${bad?'Đã báo chủ quán':'Đã ghi lại'}</h2>
+  <p class="muted" style="margin:0">${bad?'Clip 20 giây quanh lúc xe rời được giữ lại. Chủ quán có thể xuất clip để trình báo.':`Kết quả: <b>${OUTC[k]}</b>. Cảm ơn bạn.`}</p>
+  <button class="btn ink" data-act="home" style="margin-top:12px">Về trang chính</button></div></div>`;
+}
+function phoneOther(){return`<div class="scroll"><div class="p-pad" style="padding-top:40px;text-align:center;align-items:center"><span class="pill blue">Đã có người nhận</span><h2 style="font-size:22px">Minh đang ra xem ô ${S.alert?S.alert.slot:''}</h2><p class="muted">Bạn không cần làm gì. Khi Minh chọn kết quả, cảnh báo sẽ tự đóng.</p><button class="btn ghost" data-act="home">Về trang chính</button></div></div>`}
+function phoneTicket(){
+  const id=S.ticketSel,v=S.slots[id];if(!v||!v.t)return phoneHome();
+  return`<div class="scroll"><div class="p-pad"><button class="link" style="align-self:flex-start;padding-left:0" data-act="home">← Trang chính</button>
+  <div class="row"><span class="tno" style="font-size:22px;padding:4px 12px">${v.t}</span><div><h2 style="font-size:20px">Ô ${id}</h2><div class="muted" style="font-size:13px">Đến ${hhmm(v.since)} · ${dur(v.since)}</div></div></div>
+  ${sceneSVG({occupied:occMap(),hi:id,ts:hhmmss(now())})}
+  <dl class="kv"><dt>Chủ xe</dt><dd>Chưa thấy đi ra cửa</dd><dt>Ảnh lưu tới</dt><dd>Khi phiếu đóng (xóa ngay)</dd></dl>
+  <p class="muted" style="font-size:13px;margin:0">Ảnh người không hiện ở đây. Ảnh chỉ hiện trong cảnh báo, để đối chiếu.</p></div></div>${phoneNav('home')}`;
+}
+function phoneHist(){return`<div class="scroll"><div class="p-pad"><h2 style="font-size:22px">Hôm nay</h2>${S.events.map(e=>`<div class="card row" style="align-items:flex-start;gap:10px;${e.c==='red'?'border-color:var(--alert)':e.c==='amb'?'border-color:var(--warn)':''}"><span class="mono muted" style="font-size:13px">${e.t}</span><span style="font-size:14px">${e.x}</span></div>`).join('')}</div></div>${phoneNav('hist')}`}
+function phoneMe(){return`<div class="scroll"><div class="p-pad"><h2 style="font-size:22px">${esc(S.staff)}</h2><dl class="kv"><dt>Vai trò</dt><dd>Nhân viên</dd><dt>Nhận cảnh báo</dt><dd>Ca tối, 17:00–22:00</dd><dt>Máy chạy</dt><dd>${S.camLost?'Mất camera':'Kết nối tốt · nhịp 10 giây'}</dd></dl><div class="tog"><input type="checkbox" checked id="me-vib"><label for="me-vib"><b>Rung và chuông khi máy im lặng</b><span>Cảnh báo cứng luôn kêu, kể cả khi bật chế độ im lặng.</span></label></div><button class="btn ghost sm">Ghép lại bằng mã QR ở quầy</button></div></div>${phoneNav('me')}`}
+function renderPhone(){
+  const v=S.alert&&['alert'].includes(S.phoneView)?'alert':S.phoneView;
+  const body={home:phoneHome,alert:()=>S.alert?phoneAlert():phoneHome(),outcome:()=>S.alert?phoneOutcome():phoneHome(),done:phoneDone,other:phoneOther,ticket:phoneTicket,hist:phoneHist,me:phoneMe}[v]();
+  const dark=S.alert&&S.alert.level==='NIGHT'&&v==='alert';
+  $('#phone').innerHTML=`<div class="sbar ${dark?'night':''}"><span>${hhmm(S.alert&&S.alert.level==='NIGHT'?S.alert.at:now())}</span><span>Wi-Fi quán · 78%</span></div>${body}`;
+  $('#phone').classList.toggle('night',!!dark);
+  const notes={
+    home:['NV-01 · Trang chính','Nhìn lướt: đang trông bao nhiêu xe, có gì cần xem. Nút xếp xe nằm ngay đây vì đây là nguồn báo giả lớn nhất.',['Ô không rõ hiện "???" gạch chéo, không giả vờ là đang trông.','Bấm một phiếu để xem chi tiết (NV-06).']],
+    alert:S.alert&&S.alert.level==='SOFT'?['NV-04 · Thông báo mềm','Vùng xám: chỉ một tiếng "ting", không lên quầy, không leo thang. Hai nút ngang hàng.',['"Bình thường" đóng thông báo và lưu nhãn.','Không bấm sau 2 phút thì vào mục "Đã bỏ qua" để chủ quán dán nhãn.']]
+      :S.alert&&S.alert.level==='NIGHT'?['NV-05 · Báo động ngoài giờ','Nền đen chữ đỏ để phân biệt với cảnh báo ban ngày. MVP-0: mức alert, chỉ tới các thiết bị cùng Wi-Fi quán (Telegram và cloud chưa có trong pilot). P2: mức critical bật còi và đèn camera ngay, nếu chủ quán đã chọn.',['"Tắt còi" luôn ở trên cùng (P2).','Số 113 hiện để bấm; app không tự gọi ai.']]
+      :['NV-02 · Cảnh báo cứng','Đọc từ trên xuống trong 2 giây: ô nào, hai ảnh đối chiếu, lý do bằng lời thường. Một nút lớn duy nhất ở dưới ngón cái.',['Đầu ảnh người được làm mờ: ảnh để đối chiếu dáng và áo, không để nhận mặt.','Tag luật (R1, R8, R6) để đội kỹ thuật đọc; nhân viên chỉ cần đọc câu. Câu được dịch từ <code>reasons[].code</code> của API.','Quầy và điện thoại reo cùng lúc; chưa ai nhận sau 30 giây thì nhắc chuông lần 2 và ghi "chưa nhận" (unacknowledged). Không bao giờ tự bật loa ngoài ban ngày.']],
+    outcome:['NV-03 · Chọn kết quả','7 kết quả khớp đúng 7 giá trị resolution của API. 4 kết quả hay gặp ở trên, 2 kết quả ít gặp nhỏ hơn, "Mất xe" là nút đỏ duy nhất ở dưới cùng và phải bấm 2 lần.',['owner · acquaintance · staff · false_detection · suspicious_checked · unknown · theft','Bấm 2 lần không tạo 2 nhãn (mỗi yêu cầu có khóa chống lặp).']],
+    done:['Đã ghi kết quả','Xác nhận ngắn rồi về trang chính.',[]],
+    other:['Người khác đã nhận','Khi một người bấm "Tôi ra xem", mọi máy khác ngừng reo và hiện tên người đó.',[]],
+    ticket:['NV-06 · Chi tiết phiếu xe','Phiếu xe ảo có số 3 chữ số giống vé giữ xe giấy.',['Không hiện ảnh người ở màn này để hạn chế xem lại không cần thiết.']],
+    hist:['Hôm nay','Dòng sự kiện trong ca.',[]],me:['Tôi','Cài đặt cá nhân và ghép thiết bị.',[]]
+  }[v]||['','',[]];
+  $('#phone-notes').innerHTML=`<span class="tag">${notes[0]}</span><h3 style="font-size:18px;margin-top:10px">${notes[1]}</h3><ul>${notes[2].map(x=>`<li>${x}</li>`).join('')}</ul>
+  <h3>Âm thanh theo mức</h3><ul><li><b>Mềm:</b> 1 tiếng, 1 nhịp rung.</li><li><b>Cứng:</b> 3 tiếng tăng dần, lặp mỗi 5 giây tới khi có người nhận.</li><li><b>Ngoài giờ:</b> còi liên tục tới khi tắt.</li><li><b>Mất trông:</b> 2 tiếng trầm, nhắc lại sau 10 phút.</li></ul>`;
+}
+
+/* ---------------- counter ---------------- */
+function mapSVG(){
+  // top-down plan in metres, street at top
+  const sx=86,sy=62,ox=20,oy=74;const X=x=>ox+x*sx,Y=y=>oy+(GD-y)*sy;
+  let s=`<svg viewBox="0 0 640 400" role="img" aria-label="Sơ đồ bãi xe nhìn từ trên">
+  <rect x="0" y="0" width="640" height="${Y(GD)}" fill="var(--panel2)"/><text x="320" y="${Y(GD)-14}" text-anchor="middle" font-size="14" fill="var(--muted)" font-weight="600">Đường</text>
+  <rect x="${X(0)}" y="${Y(GD)}" width="${GW*sx}" height="${GD*sy}" fill="var(--panel)" stroke="var(--line)"/>
+  <line x1="${X(0)}" y1="${Y(4.05)}" x2="${X(GW)}" y2="${Y(4.05)}" stroke="var(--ok)" stroke-width="3"/><text x="${X(GW)-4}" y="${Y(4.05)-6}" text-anchor="end" font-size="12" fill="var(--ok)" font-weight="700">vạch ra ↑</text>
+  <rect x="${X(2.6)}" y="${Y(0)}" width="${1.8*sx}" height="10" fill="var(--ink)"/><text x="${X(3.5)}" y="${Y(0)+28}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Cửa quán · CAM 02</text>`;
+  SLOTDEF.forEach((d,i)=>{const v=S.slots[d.id];const x=X(d.x0),y=Y(d.y1),w=(d.x1-d.x0)*sx,h=(d.y1-d.y0)*sy;
+    const lost=S.camLost, st=lost?'UNK':v.st;
+    const fill=st==='ALERT'?'var(--alert-bg)':st==='OCC'?'var(--panel)':st==='UNK'?'url(#uh)':'transparent';
+    const stroke=st==='ALERT'?'var(--alert)':st==='OCC'?'var(--ink)':'var(--line)';
+    s+=`<g class="${st==='ALERT'?'blink':''}"><rect x="${x+3}" y="${y}" width="${w-6}" height="${h}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${st==='ALERT'?4:2}" ${st==='EMPTY'?'stroke-dasharray="6 5"':''}/></g>
+    <text x="${x+w/2}" y="${y+20}" text-anchor="middle" font-family="Roboto Mono,monospace" font-size="13" font-weight="700" fill="var(--muted)">${d.id}</text>`;
+    if(st==='OCC'||st==='ALERT'){s+=`<rect x="${x+w/2-24}" y="${y+h/2-16}" width="48" height="26" rx="4" fill="#F2C230"/><text x="${x+w/2}" y="${y+h/2+3}" text-anchor="middle" font-family="Roboto Mono,monospace" font-size="16" font-weight="700" fill="#2A2100">${v.t}</text>
+      <text x="${x+w/2}" y="${y+h-14}" text-anchor="middle" font-size="13" fill="var(--ink)" font-weight="600">${st==='ALERT'?'KIỂM TRA':dur(v.since)}</text>`}
+    else if(st==='UNK')s+=`<text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Không rõ</text>`;
+    else s+=`<text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle" font-size="13" fill="var(--muted)">Trống</text>`;
+  });
+  return s.replace('<svg','<svg')+`<defs><pattern id="uh" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--line)" stroke-width="4"/></pattern></defs></svg>`;
+}
+function renderCounter(){
+  const al=S.alert, showOv=S.counterOn&&al&&(al.level==='NIGHT'||al.level==='HARD')&&al.status!=='ACKED';
+  const mode=S.site.phase==='SHADOW'?`<span class="pill blue">Chạy thử ngày ${S.site.shadowDay}/14</span>`:`<span class="pill ok">Ban ngày · đang báo</span>`;
+  const el=$('#counter');
+  el.className='counter'+(showOv?' flash pulse':'');
+  el.innerHTML=`<div class="c-top"><h2>${esc(S.site.name)}</h2>${mode}
+   <div class="health"><span><i class="dot" style="background:${S.camLost?'var(--alert)':'var(--ok)'}"></i>CAM 01 Bãi xe ${S.camLost?'mất hình':'tốt'}</span><span><i class="dot" style="background:var(--ok)"></i>CAM 02 Cửa tốt</span><span><i class="dot" style="background:var(--ok)"></i>Đầu ghi tốt</span><span class="mono">${hhmm(now())}</span></div></div>
+   ${S.camLost?`<div class="band red" style="border-radius:0;font-size:17px;padding:12px 18px">● Camera Bãi xe mất hình từ ${hhmm(now())}. Đang không trông được ô A1–A6. Kiểm tra dây và nguồn camera.</div>`:''}
+   ${S.unattended?`<div class="band amb" style="border-radius:0;font-size:17px;padding:10px 18px">Quán đang vắng đến 21:00 · có người vào bãi xe cũng báo (R0) <button class="chip" style="margin-left:auto" data-act="unatt">Đã có người</button></div>`:''}
+   ${S.rearrange?`<div class="band blue" style="border-radius:0;font-size:17px;padding:10px 18px">Đang xếp xe · còn <span class="mono" data-remain>${remain()}</span> · ${esc(S.rearrange.by)} bật <button class="chip" style="margin-left:auto" data-act="rearoff">Xong sớm</button></div>`:''}
+   <div class="c-body"><div class="map">${mapSVG()}</div>
+   <div class="feed">
+     <div class="grid2" style="grid-template-columns:1fr 1fr;gap:8px">${S.rearrange?'<span></span>':`<button class="btn blue sm" data-act="rear" data-m="10">Xếp xe 10 phút</button>`}<button class="btn ghost sm" data-act="unatt">${S.unattended?'Đã có người ở quầy':'Quán đang vắng'}</button></div>
+     ${al&&al.level==='SOFT'?`<div class="ev amb"><span class="mono">${hhmm(al.at)}</span><span><b>Xem giúp ô ${al.slot}</b><br>Chưa chắc là chủ xe · <button class="link" style="padding:0" data-act="ack">Ra xem</button> · <button class="link" style="padding:0" data-act="out" data-k="normal">Bình thường</button></span></div>`:''}
+     ${al&&al.status==='ACKED'?`<div class="ev red"><span class="mono">${hhmm(al.at)}</span><span><b>${esc(al.by)} đang ra xem ô ${al.slot||'bãi xe'}</b></span></div>`:''}
+     <div class="muted" style="font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">Sự kiện</div>
+     ${S.events.slice(0,6).map(e=>`<div class="ev ${e.c}"><span class="mono muted">${e.t}</span><span>${e.x}</span></div>`).join('')}
+   </div></div>
+   ${showOv&&!S.posCover?counterOverlay(al):''}
+   ${S.counterOn?'':`<div class="overlay" style="background:rgba(10,14,18,.7)"><div class="box" style="max-width:420px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:12px"><span class="stub" style="align-self:center;font-size:18px">AI</span><h2 style="font-size:24px">Bắt đầu trông xe</h2><p class="muted" style="margin:0">Chạm một lần để màn hình này được phép phát chuông. Mỗi lần mở lại trình duyệt cần chạm lại.</p><button class="btn ink" data-act="cstart" style="min-height:64px;font-size:20px">Bắt đầu trông xe</button></div></div>`}
+   ${showOv&&S.posCover?`<div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,var(--panel2) 0 28px,var(--panel) 28px 56px);display:flex;align-items:flex-start;padding:24px;font-size:15px;color:var(--muted)">Phần mềm bán hàng (mô phỏng) đang che cửa sổ trông xe</div><div class="toast" role="alert"><b style="color:var(--alert)">AI Parking Guard</b><div style="font-size:16px;font-weight:700;margin:4px 0">${al.level==='NIGHT'?'Có người vào khu để xe':'Kiểm tra xe ô '+al.slot}</div><div class="muted" style="margin-bottom:8px">Chưa ai nhận. Bấm để xem ảnh.</div><button class="btn red sm" data-act="pos">Mở cảnh báo</button></div>`:''}`;
+}
+function counterOverlay(al){
+  if(al.level==='NIGHT')return`<div class="overlay"><div class="box night"><div style="padding:16px 18px"><div class="mono" style="color:#FF5A4F">NGOÀI GIỜ · 23:14:22</div><h2 style="font-size:28px;color:#FF5A4F">Có người vào khu để xe</h2></div><div style="padding:0 18px">${sceneSVG({occupied:{A1:true,A4:true},ir:true,taker:true,ts:'23:14:22'})}</div><div style="padding:16px 18px;display:flex;gap:10px;flex-wrap:wrap">${al.siren?'<button class="btn" style="background:#fff;color:#111;flex:1" data-act="siren">Tắt còi</button>':''}<button class="btn red" style="flex:1" data-act="ack">Tôi đang kiểm tra</button></div></div></div>`;
+  return`<div class="overlay"><div class="box"><div class="alert-head"><div class="mono" style="font-size:13px">${al.status==='UNACK'?'CHƯA AI NHẬN SAU 30 GIÂY':'CẦN RA XEM NGAY · nhắc chuông sau '+al.esc+'s'} · ${hhmmss(al.at)}</div><h2 style="font-size:30px">KIỂM TRA XE Ô ${al.slot}</h2><div>Phiếu <b class="mono">${al.t}</b> · đến lúc ${al.arr}</div></div>
+  <div style="padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px">
+   <div class="pair"><figure><figcaption>Người đến<br><span class="mono muted">${al.arr}</span></figcaption>${personSVG(al.a)}</figure><figure><figcaption>Người đang dắt<br><span class="mono muted">bây giờ</span></figcaption>${personSVG(al.b)}</figure></div>
+   <div style="display:flex;flex-direction:column;gap:10px;min-width:0"><ul class="reasons">${al.reasons.map(([t,r])=>`<li><span class="dot" style="background:var(--alert);margin-top:8px"></span><span>${t}</span><span class="r">${r}</span></li>`).join('')}</ul></div></div>
+  <div style="padding:0 16px 16px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn red" style="flex:2;min-height:64px;font-size:20px" data-act="ack">Tôi ra xem</button></div></div></div>`;
+}
+
+/* ---------------- installer ---------------- */
+const IS={step:5,done:new Set([1,2,3,4]),cal:[[20,356],[620,356],[468,148],[172,148]].length?null:null,calPts:null,W:4,D:3,gridOn:false,slotOff:{},acc:{},grade:null};
+IS.calPts=[[1,0.5],[5,0.5],[5,3.5],[1,3.5]].map(p=>P(HS,p).map(v=>Math.round(v)));
+const STEPS=['Máy chạy và kết nối','Tìm camera và đầu ghi','Vai trò camera','Sự kiện đầu ghi','Chấm 4 điểm mặt đất','Ô đỗ, vạch ra, vùng che','Lịch và thiết bị','Nghiệm thu','Xếp loại và chạy thử'];
+function renderInst(){
+  const side=STEPS.map((t,i)=>{const n=i+1;return`<button class="${IS.step===n?'on':''} ${IS.done.has(n)?'done':''}" data-is="${n}"><span class="n">${IS.done.has(n)?'✓':n}</span>${t}</button>`}).join('');
+  $('#inst').innerHTML=`<nav class="side" aria-label="Các bước lắp đặt">${side}</nav><div class="pane">${instPane()}</div>`;
+}
+function nav(prevOk=true,nextLabel='Tiếp tục'){return`<div class="stepnav">${IS.step>1&&prevOk?`<button class="btn ghost sm" data-isgo="-1">Quay lại</button>`:''}${IS.step<9?`<button class="btn ink sm" data-isgo="1">${nextLabel}</button>`:''}</div>`}
+function instPane(){
+  const n=IS.step, H=`<span class="tag">LD-0${n} · Bước ${n}/9</span><h2>${STEPS[n-1]}</h2>`;
+  if(n===1)return H+`<p class="muted">Phần mềm đã cài trên máy tính tiền của quán. Kiểm tra máy đủ sức chạy cùng phần mềm bán hàng.</p>
+   <div class="grid3">${[['Máy','Core i5-8250U · 8 GB','ok'],['Windows','10 Pro 22H2','ok'],['Tự chạy khi bật máy','Đã bật (dịch vụ Windows)','ok'],['Chế độ ngủ','Đã tắt khi cắm điện','ok'],['Phần mềm bán hàng','KiotViet đang chạy','blue'],['Mạng LAN','192.168.1.20 · parking.local','ok']].map(([a,b,c])=>`<div class="card"><div class="muted" style="font-size:12px">${a}</div><b>${b}</b><div><span class="pill ${c}">${c==='ok'?'Đạt':'Lưu ý'}</span></div></div>`).join('')}</div>`+nav();
+  if(n===2)return H+`<p class="muted">Dò bằng ONVIF và các địa chỉ RTSP phổ biến theo hãng. Nhập mật khẩu đầu ghi một lần.</p>
+   <div class="tw"><table><thead><tr><th>Thiết bị</th><th>Hãng / model</th><th>Luồng phụ</th><th>Trạng thái</th></tr></thead><tbody>
+   <tr><td><b>Đầu ghi</b></td><td>Hikvision DS-7104NI-Q1/M</td><td>—</td><td><span class="pill ok">Đã đăng nhập</span></td></tr>
+   <tr><td>Kênh 1</td><td>DS-2CD1023G0E-I</td><td class="mono">640×360 · 10 fps</td><td><span class="pill ok">Có hình</span></td></tr>
+   <tr><td>Kênh 2</td><td>DS-2CD1123G0E-I</td><td class="mono">640×360 · 10 fps</td><td><span class="pill ok">Có hình</span></td></tr>
+   <tr><td>Kênh 3</td><td>Imou Ranger 2</td><td class="mono">—</td><td><span class="pill amb">RTSP đang tắt, bật trong app Imou</span></td></tr>
+   </tbody></table></div>`+nav();
+  if(n===3)return H+`<p class="muted">Mỗi camera một vai trò. MVP-1 cần 1 camera bãi xe; camera cửa giúp luật "có ai vừa đi ra không" (R8).</p>
+   <div class="grid2">${[['Kênh 1','Bãi xe',false],['Kênh 2','Cửa ra vào',false],['Kênh 3','Không dùng',true]].map(([c,r,dim],i)=>`<div class="card" style="display:flex;flex-direction:column;gap:8px;${dim?'opacity:.6':''}">${i===0?sceneSVG({occupied:occMap(),ts:'19:42:10'}):i===1?doorSVG():sceneSVG({lost:true,cam:'CAM 03'})}<label class="f">Vai trò ${c}<select id="role${i}">${['Bãi xe','Cửa ra vào','Quầy','Không dùng'].map(o=>`<option ${o===r?'selected':''}>${o}</option>`).join('')}</select></label></div>`).join('')}</div>`+nav();
+  if(n===4)return H+`<p class="muted">Đi bộ qua khu để xe rồi dắt một xe qua. Hệ thống ghi lại đầu ghi phát những sự kiện gì. Kết quả quyết định luật ngoài giờ (R0) dùng sự kiện đầu ghi hay AI trên máy tính.</p>
+   <div class="tw"><table><thead><tr><th>Sự kiện</th><th>Người đi bộ</th><th>Dắt xe máy</th><th>Lọc người/xe</th><th>Dùng cho</th></tr></thead><tbody>
+   <tr><td>Xâm nhập vùng (Kênh 1)</td><td><span class="pill ok">Có · 1,2 s</span></td><td><span class="pill ok">Có · 1,4 s</span></td><td>Có</td><td>R0 ngoài giờ</td></tr>
+   <tr><td>Vượt hàng rào ảo (Kênh 2)</td><td><span class="pill ok">Có · 0,9 s</span></td><td>—</td><td>Có</td><td>R8 người ra cửa</td></tr>
+   <tr><td>Motion thô (Kênh 1)</td><td><span class="pill ok">Có</span></td><td><span class="pill ok">Có</span></td><td>Không</td><td>Đánh thức AI</td></tr>
+   </tbody></table></div><div class="band green">Đầu ghi có sự kiện lọc người. R0 dùng sự kiện đầu ghi, không cần AI chạy ban đêm.</div>`+nav();
+  if(n===5)return H+calPane();
+  if(n===6)return H+`<p class="muted">Hệ thống đề xuất ô đỗ 0,9 × 2,0 m theo lưới mét. Chạm vào ô để bật hoặc tắt. Vạch xanh là vạch ra; xe phải qua vạch theo hướng mũi tên mới tính là rời đi.</p>
+   <div class="cal" id="slotscene">${sceneSVG({occupied:occMap(),slots:true,slotOff:IS.slotOff,exit:true,masks:[{x:0,y:26,w:640,h:104,label:'Vùng che: nhà đối diện'}],ts:'19:42:10'})}</div>
+   <div class="row" style="flex-wrap:wrap;gap:8px"><span class="pill blue">${6-Object.values(IS.slotOff).filter(Boolean).length} ô đang bật</span><span class="pill ok">1 vạch ra</span><span class="pill grey">1 vùng che</span><span class="muted" style="font-size:13px">Vùng che được áp trước khi AI và lưu trữ nhìn thấy.</span></div>`+nav();
+  if(n===7)return H+`<div class="grid2"><div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Giờ mở cửa</b><div class="grid2" style="grid-template-columns:1fr 1fr"><label class="f">Mở<input type="time" id="t-open" value="06:00"></label><label class="f">Đóng<input type="time" id="t-close" value="22:00"></label></div><span class="muted" style="font-size:13px">Ngoài khung này là "ngoài giờ": chỉ chạy R0.</span></div>
+   <div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Ghép thiết bị</b><div class="row" style="align-items:flex-start">${qrSVG()}<div style="font-size:14px">Nhân viên mở app, chọn <b>Ghép bằng QR</b> và quét mã này. Mã hết hạn sau 5 phút.<div class="mono muted" style="margin-top:6px">parking.local · 192.168.1.20:8787</div></div></div>
+   <div class="tw"><table><tbody><tr><td>Điện thoại Hoa</td><td><span class="pill ok">Đã ghép · thử chuông OK</span></td></tr><tr><td>Màn quầy (PC này)</td><td><span class="pill ok">Đã ghép</span></td></tr><tr><td>Điện thoại Minh</td><td><span class="pill amb">Chưa thử chuông</span></td></tr></tbody></table></div></div></div>`+nav();
+  if(n===8)return H+accPane();
+  if(n===9)return H+gradePane();
+}
+function doorSVG(){return`<svg viewBox="0 0 640 360" class="scene" role="img" aria-label="Camera cửa ra vào"><rect width="640" height="360" fill="var(--scene-wall)"/><rect x="220" y="60" width="200" height="300" fill="var(--scene-road)"/><rect x="230" y="70" width="180" height="290" fill="var(--scene-sky)" opacity=".5"/><line x1="200" y1="300" x2="440" y2="300" stroke="#3CCB8A" stroke-width="4"/><path d="M320 300 l-10 16 h20z" fill="#3CCB8A"/><text x="450" y="304" font-size="13" font-weight="700" fill="#3CCB8A" font-family="Be Vietnam Pro,sans-serif">Vạch cửa (ra ↓)</text><rect width="640" height="26" fill="#000" opacity=".45"/><text x="10" y="18" font-family="Roboto Mono,monospace" font-size="13" fill="#fff">CAM 02 · Cửa ra vào</text></svg>`}
+function qrSVG(){let s='<svg viewBox="0 0 29 29" width="116" height="116" role="img" aria-label="Mã QR ghép thiết bị" style="flex:none;background:#fff;border-radius:6px;padding:4px"><g fill="#111">';let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;const fin=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3"/>`;s+=fin(0,0)+fin(22,0)+fin(0,22);for(let y=0;y<29;y++)for(let x=0;x<29;x++){if((x<8&&y<8)||(x>20&&y<8)||(x<8&&y>20))continue;if(r()>.55)s+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}return s+'</g></svg>'}
+function calPane(){
+  const ok=IS.calPts.length===4;
+  let H2=null,check='';
+  if(ok){H2=homog([[0,0],[IS.W,0],[IS.W,IS.D],[0,IS.D]],IS.calPts);
+    const len=1.9*(IS.D/3), wid=0.7*(IS.W/4);
+    const good=len>=1.75&&len<=2.05&&wid>=0.62&&wid<=0.78;
+    check=`<div class="band ${good?'green':'amb'}">${good?'Tốt':'Cần xem lại'} · xe máy đo được dài <b class="mono">&nbsp;${len.toFixed(2).replace('.',',')} m&nbsp;</b>, rộng <b class="mono">&nbsp;${wid.toFixed(2).replace('.',',')} m&nbsp;</b> ${good?'(bình thường 1,8–2,0 m)':'— khoảng cách nhập có thể sai, đếm lại số viên gạch'}</div>`}
+  return`<p class="muted">Chạm 4 điểm trên mặt đất theo thứ tự <b>1 gần-trái, 2 gần-phải, 3 xa-phải, 4 xa-trái</b>, chọn chỗ dễ đo như góc viên gạch hoặc vạch sơn. Rồi nhập khoảng cách thật.</p>
+  <div class="cal" id="calscene">${sceneSVG({occupied:occMap(),calPts:IS.calPts,grid:IS.gridOn&&H2?H2:null,ts:'19:42:10'})}</div>
+  <div class="row" style="flex-wrap:wrap;gap:8px"><span class="pill ${ok?'ok':'amb'}">${IS.calPts.length}/4 điểm</span><button class="chip" data-cal="reset">Chấm lại</button><button class="chip" data-cal="grid" ${ok?'':'disabled'}>${IS.gridOn?'Ẩn lưới 1 m':'Kiểm tra lưới 1 m'}</button></div>
+  <div class="grid2"><label class="f">Cạnh 1 → 2 (ngang), mét<input type="number" id="cal-w" step="0.05" min="0.5" value="${IS.W}"></label><label class="f">Cạnh 2 → 3 (sâu), mét<input type="number" id="cal-d" step="0.05" min="0.5" value="${IS.D}"></label></div>
+  <p class="muted" style="font-size:13px;margin:0">Gợi ý: gạch vỉa hè thường 40×40 hoặc 50×50 cm. Ở đây 8 viên × 0,5 m = 4 m và 6 viên = 3 m. Thử nhập sai (ví dụ 4,5) để thấy lưới lệch khỏi gạch.</p>
+  ${IS.gridOn?check:''}`+nav();
+}
+const ACC=[['Lối ra chính','Ban ngày'],['Lối ra chính','Hồng ngoại (tắt đèn)'],['Lối ra phụ (bên trái)','Ban ngày'],['Rút dây camera 15 giây','Thử hỏng'],['10 phút khi bán hàng','Thử tải']];
+const ACCRES=[{r:'Thấy xe rời · qua vạch · cảnh báo hiện sau 2,6 s',ok:'ok'},{r:'Thấy xe rời · qua vạch · 3,4 s',ok:'ok'},{r:'Xe bị cột che 40% · chỉ thấy 1/2 lần',ok:'amb'},{r:'Dải đỏ ở quầy và điện thoại sau 11 s · hồi phục 6 s',ok:'ok'},{r:'CPU 38% · p95 độ trễ 3,1 s',ok:'ok'}];
+function accPane(){
+  return`<p class="muted">Dắt một xe thật qua từng lối ra, cả ban ngày và hồng ngoại. Bấm <b>Bắt đầu thử</b> rồi dắt xe; hệ thống tự chấm.</p>
+  <div class="tw"><table><thead><tr><th>Lần thử</th><th>Điều kiện</th><th>Kết quả</th><th></th></tr></thead><tbody>
+  ${ACC.map(([a,b],i)=>{const st=IS.acc[i];return`<tr><td><b>${a}</b></td><td>${b}</td><td>${st==='run'?'<span class="pill blue">Đang chờ xe đi qua…</span>':st?`<span class="pill ${ACCRES[i].ok}">${ACCRES[i].ok==='ok'?'Đạt':'Một phần'}</span> <span style="font-size:13px">${ACCRES[i].r}</span>`:'<span class="muted">Chưa thử</span>'}</td><td><button class="chip" data-acc="${i}" ${st==='run'?'disabled':''}>${st&&st!=='run'?'Thử lại':'Bắt đầu thử'}</button></td></tr>`}).join('')}
+  </tbody></table></div>
+  <button class="chip" data-acc="all" style="align-self:flex-start">Chạy hết (mô phỏng)</button>`+nav(true,'Xem xếp loại');
+}
+function gradePane(){
+  const done=Object.keys(IS.acc).filter(k=>IS.acc[k]&&IS.acc[k]!=='run').length;
+  if(done<ACC.length)return`<div class="band amb">Còn ${ACC.length-done} lần thử ở bước 8 chưa xong. Chưa xếp loại được.</div><div class="stepnav"><button class="btn ghost sm" data-isgo="-1">Về bước nghiệm thu</button></div>`;
+  return`<div class="grid3">${[['Đầy đủ','Ban ngày và ngoài giờ',true],['Chỉ ngoài giờ','Chỉ R0 từ đầu ghi',false],['Không hỗ trợ','Đổi góc hoặc thiết bị',false]].map(([a,b,on])=>`<div class="card" style="${on?'border:2px solid var(--ok)':'opacity:.75'}"><b style="font-size:18px">${a}</b><div class="muted" style="font-size:13px">${b}</div>${on?'<span class="pill ok" style="margin-top:6px">Đề xuất</span>':''}</div>`).join('')}</div>
+  <div class="card"><b>Ghi chú tự động</b><ul style="margin:6px 0;padding-left:18px;font-size:14px"><li>Lối ra phụ bị cột che 40%: tắt ô A1 khỏi luật R1, chỉ dùng R8 cho ô này, hoặc dời camera 30 cm sang phải.</li><li>Hồng ngoại đạt nhưng chậm hơn 0,8 s.</li></ul><div class="muted" style="font-size:13px">Người lắp đặt có thể hạ mức, không thể nâng mức khi có lần thử chưa đạt.</div></div>
+  <dl class="kv"><dt>Chạy thử</dt><dd>14 ngày, 22/11 – 05/12/2026, cảnh báo không gửi nhân viên</dd><dt>Báo cáo</dt><dd>Biên bản nghiệm thu (PDF) cho chủ quán ký</dd></dl>
+  <div class="stepnav"><button class="btn ghost sm" data-isgo="-1">Quay lại</button><button class="btn ok sm" data-isdone>Bật chạy thử 14 ngày</button></div>`;
+}
+document.addEventListener('click',e=>{
+  const s=e.target.closest('[data-is]');if(s){IS.step=+s.dataset.is;renderInst();return}
+  const g=e.target.closest('[data-isgo]');if(g){const d=+g.dataset.isgo;if(d>0)IS.done.add(IS.step);IS.step=Math.min(9,Math.max(1,IS.step+d));renderInst();return}
+  const c=e.target.closest('[data-cal]');if(c){if(c.dataset.cal==='reset'){IS.calPts=[];IS.gridOn=false}else IS.gridOn=!IS.gridOn;renderInst();return}
+  const a=e.target.closest('[data-acc]');if(a){const k=a.dataset.acc;const run=i=>{IS.acc[i]='run';renderInst();setTimeout(()=>{IS.acc[i]='done';renderInst()},900+i*250)};if(k==='all')ACC.forEach((_,i)=>run(i));else run(+k);return}
+  if(e.target.closest('[data-isdone]')){IS.done.add(9);S.site.phase='SHADOW';S.site.shadowDay=1;renderAll();const b=e.target.closest('[data-isdone]');if(b){b.textContent='Đã bật chạy thử · ngày 1/14';b.disabled=true}return}
+  const sl=e.target.closest('#slotscene [data-slot]');if(sl){const id=sl.dataset.slot;IS.slotOff[id]=!IS.slotOff[id];renderInst();return}
+  const sv=e.target.closest('#calscene svg');if(sv&&IS.calPts.length<4){const pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(sv.getScreenCTM().inverse());IS.calPts.push([Math.round(p.x),Math.round(p.y)]);renderInst()}
+});
+document.addEventListener('change',e=>{if(e.target.id==='cal-w'){IS.W=Math.max(.5,+e.target.value||4);renderInst()}if(e.target.id==='cal-d'){IS.D=Math.max(.5,+e.target.value||3);renderInst()}});
+
+/* ---------------- owner ---------------- */
+const OS={v:'today',sel:0,labels:{}};
+const OVIEWS=[['today','Hôm nay'],['events','Sự kiện'],['shadow','Duyệt chạy thử'],['staff','Nhân viên và thiết bị'],['masks','Vùng che riêng tư'],['rules','Cảnh báo và lịch'],['data','Dữ liệu và quyền riêng tư'],['sys','Hệ thống']];
+const EVLIST=[
+  {t:'19:42',k:'Cảnh báo cứng',lv:'red',slot:'A3',out:'Đúng chủ xe',by:'Hoa',rules:'R1 · R8 · R6'},
+  {t:'18:58',k:'Thông báo mềm',lv:'amb',slot:'A2',out:'Bình thường',by:'Hoa',rules:'R1 vùng xám'},
+  {t:'14:02',k:'Mất camera',lv:'red',slot:'A1–A6',out:'Hồi phục 14:09 · mất trông 7 phút',by:'—',rules:'Hệ thống'},
+  {t:'02:31',k:'Ngoài giờ',lv:'red',slot:'Bãi xe',out:'Mèo · Không rõ',by:'Cô Ba',rules:'R0'},
+];
+const SHADOW=[
+  {id:1,alerted:true,t:'18:12',slot:'A2',why:'R1 · người dắt khác người đến',a:{shirt:'#2E7D5B',pants:'#222',helmet:'#2a4',ts:'17:40'},b:{shirt:'#C9C9C9',pants:'#334',helmet:'#2a4',ts:'18:12'}},
+  {id:2,alerted:false,t:'18:40',slot:'A5',why:'Lượt rời không cảnh báo (lấy mẫu)',a:{shirt:'#B33A3A',pants:'#222',helmet:'#fff',ts:'18:05'},b:{shirt:'#B33A3A',pants:'#222',helmet:'#fff',ts:'18:40'}},
+  {id:3,alerted:true,t:'19:05',slot:'A6',why:'R6 + R1 · dắt bộ 12 m',a:{shirt:'#F2C230',pants:'#555',helmet:'#333',ts:'18:30'},b:{shirt:'#444',pants:'#555',helmet:null,ts:'19:05'}},
+];
+function renderOwner(){
+  $('#owner').innerHTML=`<nav class="side" aria-label="Mục chủ quán">${OVIEWS.map(([k,t])=>`<button class="${OS.v===k?'on':''}" data-ov="${k}">${t}${k==='shadow'&&S.shadowQueue?` <span class="pill blue" style="margin-left:auto">${S.shadowQueue}</span>`:''}</button>`).join('')}</nav><div class="pane">${ownerPane()}</div>`;
+}
+function ownerPane(){
+  const v=OS.v;
+  if(v==='today'){const n=Object.values(S.slots).filter(x=>x.st==='OCC'||x.st==='ALERT').length;return`<span class="tag">CQ-01</span><h2>Hôm nay, thứ Bảy 21/11</h2>
+   ${S.camLost?'<div class="band red">Camera Bãi xe đang mất hình. Ô A1–A6 không được trông.</div>':'<div class="band green">Hệ thống đang trông bình thường · 2 camera, đầu ghi và máy chạy đều tốt</div>'}
+   <div class="grid3">${[['Xe đang trông',n,''],['Lượt xe hôm nay','86',''],['Cảnh báo','2','1 cứng, 1 mềm'],['Báo nhầm','2','đều đã có nhãn'],['Mất trông','7 phút','14:02–14:09']].map(([a,b,c])=>`<div class="card"><div class="muted" style="font-size:13px">${a}</div><div class="kpi" style="font-size:28px;margin:4px 0">${b}</div><div class="muted" style="font-size:12px">${c}</div></div>`).join('')}</div>
+   <div class="card"><b>Việc cần làm</b><ul style="margin:6px 0 0;padding-left:18px;font-size:14px"><li>${S.shadowQueue} mục chạy thử chờ bạn xem <button class="link" data-ov="shadow">Duyệt</button></li><li>Điện thoại Minh chưa thử chuông <button class="link" data-ov="staff">Xem</button></li></ul></div>`}
+  if(v==='events'){const e=EVLIST[OS.sel];return`<span class="tag">CQ-02</span><h2>Sự kiện</h2><div class="row" style="flex-wrap:wrap;gap:6px">${['Tất cả','Cảnh báo','Báo nhầm','Có vấn đề','Hệ thống'].map((x,i)=>`<span class="pill ${i?'grey':'blue'}">${x}</span>`).join('')}</div>
+   <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)"><div style="display:flex;flex-direction:column;gap:6px">${EVLIST.map((x,i)=>`<button class="ticket" style="${i===OS.sel?'border-color:var(--ink)':''}" data-evsel="${i}"><span class="mono">${x.t}</span><div><b>${x.k} · ${x.slot}</b><div class="meta">${x.out}</div></div><span class="pill ${x.lv}">${x.rules}</span></button>`).join('')}</div>
+   <div class="card" style="display:flex;flex-direction:column;gap:10px;min-width:0">${sceneSVG({occupied:occMap(),hi:e.slot.length===2?e.slot:null,ir:e.k==='Ngoài giờ',taker:e.k!=='Mất camera',lost:e.k==='Mất camera',ts:e.t+':07'})}
+   <div class="row" style="gap:8px"><button class="chip">▶ Clip 20 giây</button><span class="mono muted" style="font-size:12px">${e.t}:00 – ${e.t}:20</span></div>
+   <dl class="kv"><dt>Kết quả</dt><dd>${e.out}</dd><dt>Người xử lý</dt><dd>${e.by}</dd><dt>Clip lưu tới</dt><dd>${e.out.includes('vấn đề')?'Giữ tới khi bạn xóa':'23/11 19:42 (48 giờ)'}</dd></dl>
+   <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" style="width:auto">Xuất clip để trình báo</button><button class="btn ghost sm" style="width:auto">Sửa nhãn</button></div><span class="muted" style="font-size:12px">Mỗi lần xuất clip được ghi lại: ai xuất, lúc nào.</span></div></div>`}
+  if(v==='shadow'){const done=Object.keys(OS.labels).length;return`<span class="tag">CQ-03</span><h2>Duyệt chạy thử · ngày ${S.site.shadowDay}/14</h2>
+   <div class="bar"><i style="width:${S.site.shadowDay/14*100}%"></i></div>
+   <div class="grid3">${[['Báo nhầm / 100 lượt rời','1,4','mục tiêu ≤ 2'],['Báo nhầm / ngày có nhân viên','1,2','mục tiêu ≤ 2'],['Bỏ sót trong mẫu','0 / 64','lượt rời được lấy mẫu'],['p95 độ trễ','3,1 s','ngày 2,8 s · IR 3,6 s']].map(([a,b,c])=>`<div class="card"><div class="muted" style="font-size:12px">${a}</div><div class="kpi" style="font-size:26px;margin:4px 0">${b}</div><div class="muted" style="font-size:12px">${c}</div></div>`).join('')}</div>
+   <p class="muted" style="margin:0;font-size:14px">Trong 14 ngày cảnh báo không gửi tới nhân viên. Mỗi ngày hệ thống lấy thêm vài lượt rời <b>không</b> có cảnh báo để bạn xác nhận, nhằm đo xem có bỏ sót không. Trên PC dùng phím 1–4. Nhãn khớp API: legit · false_detection · theft_staged · missed_departure · unclear.</p>
+   ${SHADOW.map(x=>`<div class="card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px"><div class="pair">${personSVG(x.a)}${personSVG(x.b)}</div><div style="display:flex;flex-direction:column;gap:8px;min-width:0"><div class="row" style="flex-wrap:wrap;gap:8px"><b>${x.t} · ô ${x.slot}</b><span class="pill ${x.alerted?'red':'grey'}">${x.alerted?'Sẽ cảnh báo':'Không cảnh báo'}</span></div><div class="muted" style="font-size:13px">${x.why}</div>
+   <div class="row" style="flex-wrap:wrap;gap:6px">${(x.alerted?['Hợp lệ, báo nhầm','Nhận nhầm, không có xe rời','Kịch bản dàn dựng','Không rõ']:['Hợp lệ','Đáng lẽ phải báo','Kịch bản dàn dựng','Không rõ']).map((l,i)=>`<button class="chip" style="${OS.labels[x.id]===l?'background:var(--ink);color:var(--paper);border-color:var(--ink)':''}" data-lab="${x.id}" data-l="${l}"><span class="mono muted">${i+1}</span> ${l}</button>`).join('')}</div></div></div>`).join('')}
+   <div class="card row between" style="flex-wrap:wrap;gap:10px"><div><b>Bật cảnh báo thật</b><div class="muted" style="font-size:13px">Mở khi đủ 14 ngày và các chỉ số đạt mục tiêu. Còn ${14-S.site.shadowDay} ngày.</div></div><button class="btn ok sm" style="width:auto" disabled>Bật cảnh báo thật</button></div>`}
+  if(v==='staff')return`<span class="tag">CQ-04</span><h2>Nhân viên và thiết bị</h2><div class="tw"><table><thead><tr><th>Tên</th><th>Vai trò</th><th>Thiết bị</th><th>Nhận cảnh báo</th><th>Tình trạng</th></tr></thead><tbody>
+   <tr><td><b>Cô Ba</b></td><td>Chủ quán</td><td>iPhone 12 (web)</td><td>Ngoài giờ, "Có vấn đề"</td><td><span class="pill ok">Tốt</span></td></tr>
+   <tr><td><b>Hoa</b></td><td>Nhân viên</td><td>Samsung A12 (app)</td><td>Ca tối 17–22h</td><td><span class="pill ok">Tốt · 10 giây trước</span></td></tr>
+   <tr><td><b>Minh</b></td><td>Nhân viên</td><td>Oppo A5s (app)</td><td>Ca tối 17–22h</td><td><span class="pill amb">Chưa thử chuông</span></td></tr>
+   <tr><td><b>Quầy</b></td><td>Màn quầy</td><td>PC bán hàng</td><td>Khi điện thoại không nhận</td><td><span class="pill ok">Tốt</span></td></tr></tbody></table></div>
+   <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ink sm" style="width:auto">Thêm nhân viên (QR)</button><button class="btn ghost sm" style="width:auto">Thử chuông tất cả</button></div>
+   <div class="tog" style="opacity:.7"><input type="checkbox" disabled id="st-uni"><label for="st-uni"><b>Nhận diện đồng phục nhân viên</b><span>Pha 2. Hệ thống học màu áo đồng phục, không học khuôn mặt. Hiện tại nhân viên bấm "Xếp xe" khi dắt xe.</span></label></div>`;
+  if(v==='masks')return`<span class="tag">CQ-05</span><h2>Vùng che riêng tư</h2><p class="muted" style="margin:0">Vùng che (privacy_mask) được tô đen ngay sau giải mã: AI, ảnh chụp, ảnh cắt và clip đều không thấy. Khác với "vùng bỏ qua" chỉ để AI không xét. Nên che vỉa hè đối diện và cửa nhà hàng xóm để không thu hình người đi đường.</p>
+   ${sceneSVG({occupied:occMap(),masks:[{x:0,y:26,w:640,h:104,label:'Nhà đối diện'},{x:560,y:130,w:80,h:120,label:'Cửa nhà bên'}],ts:hhmmss(now())})}
+   <div class="tw"><table><thead><tr><th>Vùng</th><th>Camera</th><th>Kiểu</th><th></th></tr></thead><tbody><tr><td>Nhà đối diện</td><td>CAM 01</td><td>Che đen</td><td><button class="link">Sửa</button></td></tr><tr><td>Cửa nhà bên</td><td>CAM 01</td><td>Che đen</td><td><button class="link">Sửa</button></td></tr><tr><td>Bàn khách trong quán</td><td>CAM 02</td><td>Che đen</td><td><button class="link">Sửa</button></td></tr></tbody></table></div>
+   <button class="btn ink sm" style="width:auto;align-self:flex-start">Vẽ vùng che mới</button>`;
+  if(v==='rules')return`<span class="tag">CQ-06</span><h2>Cảnh báo và lịch</h2><div class="grid2" style="grid-template-columns:1fr 1fr;max-width:420px"><label class="f">Mở cửa<input type="time" id="r-open" value="06:00"></label><label class="f">Đóng cửa<input type="time" id="r-close" value="22:00"></label></div>
+   ${[['r0',true,'Có người vào khu để xe ngoài giờ','R0 · từ đầu ghi'],['r1',true,'Người lấy xe không giống người đã đến','R1 · ban ngày'],['r8',true,'Xe rời đi mà không ai đi ra từ cửa quán','R8 · cần camera cửa'],['r6',true,'Xe bị dắt bộ ra xa (chỉ cộng điểm, không báo riêng)','R6'],['siren',false,'Bật còi và đèn camera khi có người vào ban đêm','Chỉ ngoài giờ. Ban ngày không bao giờ tự bật loa.']].map(([id,c,a,b])=>`<div class="tog"><input type="checkbox" id="rule-${id}" ${c?'checked':''}><label for="rule-${id}"><b>${a}</b><span>${b}</span></label></div>`).join('')}
+   <div class="card"><b>Độ nhạy</b><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${['Ít báo hơn','Vừa','Báo nhiều hơn'].map((x,i)=>`<span class="pill ${i===1?'blue':'grey'}">${x}</span>`).join('')}</div><div class="muted" style="font-size:13px;margin-top:6px">Hệ thống tự chỉnh dần theo nhãn nhân viên chọn.</div></div>`;
+  if(v==='data')return`<span class="tag">CQ-07</span><h2>Dữ liệu và quyền riêng tư</h2>
+   <div class="card"><b>Thời gian lưu clip bình thường</b><div class="row" style="gap:6px;margin-top:6px">${['24 giờ','48 giờ','72 giờ'].map((x,i)=>`<span class="pill ${i===1?'blue':'grey'}">${x}</span>`).join('')}</div><div class="muted" style="font-size:13px;margin-top:6px">Clip có nhãn "Có vấn đề" được giữ tới khi bạn xóa. Ảnh so sánh người bị xóa ngay khi phiếu xe đóng.</div></div>
+   <div class="tog"><input type="checkbox" id="d-zalo"><label for="d-zalo"><b>Gửi cảnh báo qua Zalo khi tôi không ở quán</b><span>Chưa có trong pilot, ẩn mặc định. Khi có: tắt mặc định. Khi bật, ảnh sẽ đi qua máy chủ của Zalo, ra ngoài quán. Cần thông báo cho khách trên biển.</span></label></div>
+   <div class="card row" style="gap:14px;flex-wrap:wrap"><div style="border:2px solid var(--ink);border-radius:8px;padding:12px;max-width:280px;font-size:13px"><b style="font-size:15px">Khu vực có camera hỗ trợ trông xe</b><br>Hình ảnh chỉ dùng cho an ninh và tự xóa sau 48 giờ. Không nhận diện khuôn mặt.<br><span class="mono muted">Quét QR để xem chính sách</span></div><div style="flex:1;min-width:180px"><b>Biển thông báo</b><div class="muted" style="font-size:13px">In khổ A5, dán ở lối vào và khu để xe.</div><button class="btn ghost sm" style="width:auto;margin-top:8px">Tải mẫu biển (PDF)</button></div></div>
+   <p class="muted" style="font-size:12px;margin:0">Theo Nghị định 13/2023 và Luật 91/2025: chủ quán là bên kiểm soát dữ liệu. Đây không phải tư vấn pháp lý.</p>`;
+  if(v==='sys')return`<span class="tag">CQ-08</span><h2>Hệ thống</h2><div class="tw"><table><tbody><tr><td>Máy chạy</td><td>PC bán hàng · Core i5-8250U</td><td><span class="pill ok">CPU 34%</span></td></tr><tr><td>CAM 01 Bãi xe</td><td class="mono">640×360 · 5 fps</td><td><span class="pill ${S.camLost?'red':'ok'}">${S.camLost?'Mất hình':'Tốt'}</span></td></tr><tr><td>CAM 02 Cửa</td><td class="mono">640×360 · 2 fps</td><td><span class="pill ok">Tốt</span></td></tr><tr><td>Đầu ghi</td><td>Hikvision · sự kiện bật</td><td><span class="pill ok">Tốt</span></td></tr><tr><td>Xếp loại</td><td>Đầy đủ (nghiệm thu 21/11)</td><td><button class="link">Biên bản</button></td></tr><tr><td>Phiên bản</td><td class="mono">0.3.1</td><td><span class="pill grey">Mới nhất</span></td></tr></tbody></table></div>`;
+}
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-ov]');if(o){OS.v=o.dataset.ov;renderOwner();return}
+  const ev=e.target.closest('[data-evsel]');if(ev){OS.sel=+ev.dataset.evsel;renderOwner();return}
+  const lb=e.target.closest('[data-lab]');if(lb){if(!OS.labels[lb.dataset.lab])S.shadowQueue=Math.max(0,S.shadowQueue-1);OS.labels[lb.dataset.lab]=lb.dataset.l;renderOwner();return}
+});
+
+/* ---------------- overview list ---------------- */
+const OVL=[
+ ['Nhân viên','nhan-vien',[['NV-01','Trang chính','home'],['NV-02','Cảnh báo cứng','HARD'],['NV-03','Chọn kết quả','OUT'],['NV-04','Thông báo mềm','SOFT'],['NV-05','Báo động ngoài giờ','NIGHT'],['NV-06','Chi tiết phiếu xe','ticket']]],
+ ['Quầy','quay',[['Q-01','Sơ đồ bãi và sự kiện','home'],['Q-02','Cảnh báo phủ màn hình','ESC'],['Q-00','Bắt đầu trông xe (mở khóa âm thanh)','START'],['Q-03','Thông báo nổi trên Windows','POS'],['—','Mất camera','LOST']]],
+ ['Lắp đặt','lap-dat',STEPS.map((t,i)=>['LD-0'+(i+1),t,'s'+(i+1)])],
+ ['Chủ quán','chu-quan',OVIEWS.map(([k,t],i)=>['CQ-0'+(i+1),t,k])],
+];
+function renderOverview(){$('#ovlist').innerHTML=OVL.map(([h,hash,items])=>`<div class="ov"><h3>${h}</h3><ul>${items.map(([c,t,k])=>`<li><a href="#${hash}" data-goto="${hash}|${k}"><span class="mono">${c}</span>${t}</a></li>`).join('')}</ul></div>`).join('')}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-goto]');if(!a)return;const[h,k]=a.dataset.goto.split('|');
+  if(h==='nhan-vien'||h==='quay'){clearAll();S.camLost=false;S.posCover=false;S.counterOn=true;
+    if(k==='HARD'||k==='ESC'||k==='POS'){startAlert('HARD');if(k==='POS'){S.alert.esc=0;S.alert.status='UNACK';clearInterval(escTimer)}if(k==='POS')S.posCover=true}
+    else if(k==='SOFT')startAlert('SOFT');else if(k==='NIGHT')startAlert('NIGHT');else if(k==='OUT'){startAlert('HARD');ack()}
+    else if(k==='ticket'){S.phoneView='ticket';S.ticketSel='A3'}else if(k==='LOST'){S.camLost=true}else if(k==='START'){S.counterOn=false}
+  }
+  if(h==='lap-dat')IS.step=+k.slice(1);
+  if(h==='chu-quan')OS.v=k;
+  renderAll();
+});
+
+/* ---------------- routing & loop ---------------- */
+const VIEWS=['tong-quan','nhan-vien','quay','lap-dat','chu-quan'];
+function route(){const h=(location.hash||'').slice(1);const v=VIEWS.includes(h)?h:'tong-quan';$$('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+v));$$('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));if(a=$$('#tabs a').find(a=>a.getAttribute('href')==='#'+v))a.setAttribute('aria-current','page');window.scrollTo(0,0)}
+var a;
+function renderAll(){renderSim();renderPhone();renderCounter();renderInst();renderOwner()}
+window.addEventListener('hashchange',route);
+renderOverview();renderAll();route();
+setInterval(()=>{$$('[data-remain]').forEach(el=>{const r=remain();if(!r){renderAll()}else el.textContent=r})},1000);
+setInterval(()=>{if(!S.alert&&location.hash==='#quay')renderCounter()},30000);
+</script>

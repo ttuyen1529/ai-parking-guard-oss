@@ -1,0 +1,9 @@
+[*.cs]
+# Tên test dạng Method_Condition_Result.
+dotnet_diagnostic.CA1707.severity = none
+# Test không có SynchronizationContext.
+dotnet_diagnostic.MA0004.severity = none
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.MA0002.severity = none
+dotnet_diagnostic.MA0006.severity = none

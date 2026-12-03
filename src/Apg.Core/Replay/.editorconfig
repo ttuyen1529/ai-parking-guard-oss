@@ -1,0 +1,4 @@
+[*.cs]
+# Mã chạy kịch bản (công cụ phát lại), không nằm trên đường nóng.
+dotnet_diagnostic.MA0006.severity = none
+dotnet_diagnostic.MA0051.severity = none

@@ -1,0 +1,7 @@
+[*.cs]
+# Công cụ dòng lệnh: không có SynchronizationContext, cho phép bắt ngoại lệ rộng ở rìa.
+dotnet_diagnostic.MA0004.severity = none
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CA1303.severity = none
+dotnet_diagnostic.MA0051.severity = none
+dotnet_diagnostic.CA1861.severity = none

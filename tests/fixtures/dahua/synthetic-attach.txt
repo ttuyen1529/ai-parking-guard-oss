@@ -1,0 +1,40 @@
+--myboundary
+Content-Type: text/plain
+Content-Length: 9
+
+Heartbeat
+--myboundary
+Content-Type: text/plain
+Content-Length: 166
+
+Code=CrossLineDetection;action=Start;index=0;data={"Name":"Line1","RuleID":2,"Direction":"LeftToRight","UTC":1795349645,"Object":{"ObjectType":"Motor","ObjectID":17}}
+--myboundary
+Content-Type: text/plain
+Content-Length: 165
+
+Code=CrossLineDetection;action=Stop;index=0;data={"Name":"Line1","RuleID":2,"Direction":"LeftToRight","UTC":1795349646,"Object":{"ObjectType":"Motor","ObjectID":17}}
+--myboundary
+Content-Type: text/plain
+Content-Length: 146
+
+Code=CrossRegionDetection;action=Start;index=1;data={"Name":"BaiXe","RuleID":1,"Action":"Appear","UTC":1795349650,"Object":{"ObjectType":"Human"}}
+--myboundary
+Content-Type: text/plain
+Content-Length: 42
+
+Code=SmartMotionHuman;action=Start;index=2
+--myboundary
+Content-Type: text/plain
+Content-Length: 36
+
+Code=VideoMotion;action=Stop;index=2
+--myboundary
+Content-Type: text/plain
+Content-Length: 71
+
+Code=NTPAdjustTime;action=Pulse;index=0;data={"Address":"pool.ntp.org"}
+--myboundary
+Content-Type: text/plain
+Content-Length: 9
+
+Heartbeat

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- apg-vision (MVP-1): nguồn khung (file video hoặc RTSP qua FFmpeg) → YOLOX/OSNet qua API C của OpenVINO
+       → ByteTrack → homography → ParkingPipeline → cảnh báo. Xem docs/tech/03 và src/Apg.Vision/README.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>apg-vision</AssemblyName>
+    <RootNamespace>Apg.Vision</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Apg.Core\Apg.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Apg.Vision.Tests" />
+  </ItemGroup>
+</Project>

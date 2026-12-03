@@ -1,0 +1,33 @@
+[project]
+name = "apg-research"
+version = "0.1.0"
+description = "AI Parking Guard: xuất ONNX, lượng tử INT8, đo đạc mô hình (chỉ chạy ở máy của đội)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch==2.15.0",
+    "torchvision",
+    "numpy>=2.0",
+    "opencv-python-headless>=4.10",
+    "onnx>=1.17",
+    "openvino==2026.4.1",
+    "nncf==3.4.0",
+    "onnxruntime-openvino==1.24.1; sys_platform != 'darwin'",
+    # macOS (Apple Silicon): không có wheel OpenVINO EP, dùng ORT CPU EP
+    "onnxruntime==1.24.1; sys_platform == 'darwin'",
+    "loguru",
+    "tabulate",
+    "gdown",
+    "pillow-heif",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
