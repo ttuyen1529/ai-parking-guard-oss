@@ -2,9 +2,18 @@
 
 English · [Tiếng Việt](README.md)
 
-Open-source motorbike-watching software for small shops in Vietnam. It runs on hardware the shop already owns
-(Hikvision/Dahua recorders, ONVIF cameras, an old Windows PC), uses existing cameras to detect unusual bike departures,
-and alerts staff at the counter.
+**Turns a small shop's existing cameras into a bike attendant: when a stranger wheels a customer's motorbike away, the counter screen rings.**
+Runs on-site on the shop's recorder and an old PC. No cloud, no face recognition.
+
+<p align="center">
+  <img src="docs/media/demo-en.gif" width="880" alt="Demo: a customer parks in slot A1 and goes inside, someone else walks the bike out, the counter screen rings and shows the rider next to the person taking the bike">
+  <br><sub>The first half is a <b>simulated scene</b> (drawn, not real camera footage). The second half is the <b>real UI</b> (Vietnamese) running on mock data.
+  Video: <a href="docs/media/demo-en.mp4">demo-en.mp4</a>.</sub>
+</p>
+
+In Vietnam, countless small shops (street restaurants, cafés, corner stores) park customers' motorbikes right out front
+but can't afford a parking attendant. Most already have cameras and a recorder that nobody watches. This project gives
+those cameras one concrete job: remember who arrived on which bike, and raise an alert when someone else takes it.
 
 > **Status: experimental (pre-alpha).** No long-running production deployments yet. APIs, configuration and the database
 > schema will change. Do not use it as your only security measure.
@@ -34,21 +43,42 @@ Recorder / cameras ──(ISAPI, CGI, ONVIF, RTSP)──▶ apg-edge (.NET 10 Wi
 research/  Python: training, INT8 quantization, ONNX export, benchmarks (never runs at the shop)
 ```
 
-## Try it without hardware
+## Try it in 5 minutes, no camera needed
 
-Requires .NET SDK 10 (see `global.json`) and Node 22 for the web UI.
+### Option 1: the UI on mock data (1 minute, Node 22 only)
+
+```bash
+git clone https://github.com/ttuyen1529/ai-parking-guard-oss.git
+cd ai-parking-guard-oss/web
+npm ci
+npm run dev
+```
+
+Open <http://localhost:5173/counter?mock=1>, tap **Bắt đầu trông xe** ("start watching"), then use the **Mô phỏng**
+(simulate) panel at the bottom right: **Cảnh báo cứng** (hard alert: stranger takes a bike), **Ngoài giờ** (after-hours
+intrusion), **Rút/cắm camera** (camera unplugged), **Chạy thử** (shadow mode). The UI is Vietnamese-first.
+Owner pages are at `/owner?mock=1`; pair a staff phone at `/pair?mock=1` with code `123456`.
+
+### Option 2: the full backend with a fake recorder (about 5 minutes, also needs .NET SDK 10)
 
 ```bash
 dotnet build ApgGuard.slnx
 dotnet test ApgGuard.slnx
-dotnet run --project tools/FakeNvr -- --urls http://127.0.0.1:8650 &   # fake recorder
+dotnet run --project tools/FakeNvr -- --urls http://127.0.0.1:8650 &   # fake recorder replaying sample events
 dotnet run --project src/Apg.Edge -- --dev
 curl -s -X POST localhost:8640/api/v1/auth/bootstrap -H 'Content-Type: application/json' -d '{}'   # owner token
 # then POST /api/v1/devices {"vendor":"hikvision","host":"127.0.0.1","http_port":8650,"username":"apg","password":"x"}
 ```
 
-Web: `cd web && npm ci && npm run build`, then start apg-edge with `--Apg:WebRoot=../../web/dist`.
-Model weights are not in git; see [research/README.md](research/README.md) to download and export them.
+Web against the real edge: `cd web && npm ci && npm run build`, then start apg-edge with `--Apg:WebRoot=../../web/dist`
+(or `npm run dev:edge` while developing).
+
+### Option 3: a real camera
+
+Ezviz walkthrough (Vietnamese): [docs/huong-dan-thu-ezviz.md](docs/huong-dan-thu-ezviz.md).
+Models are not in git; see [research/README.md](research/README.md) to download and export them.
+
+The GIF above is rebuilt with `tools/demo/` (see [tools/demo/README.md](tools/demo/README.md)).
 
 ## Responsible use and privacy
 

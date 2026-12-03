@@ -24,3 +24,7 @@ __pycache__/
 artifacts/
 # cấu hình do apg-vision autoconfig sinh theo từng máy
 vision-config.json
+
+# tools/demo
+tools/demo/node_modules/
+tools/demo/package-lock.json

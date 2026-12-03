@@ -2,8 +2,18 @@
 
 [English](README.en.md) · Tiếng Việt
 
-Phần mềm trông xe mã nguồn mở cho cửa hàng nhỏ ở Việt Nam. Nó chạy trên phần cứng quán đã có (đầu ghi Hikvision/Dahua,
-camera ONVIF, PC Windows cũ), dùng camera sẵn có để phát hiện xe rời đi bất thường và báo cho nhân viên ngay tại quầy.
+**Biến camera sẵn có của quán nhỏ thành "người trông xe": khi người lạ dắt xe của khách, màn hình ở quầy reo chuông ngay.**
+Chạy tại quán trên đầu ghi và PC cũ, không cần cloud, không nhận diện khuôn mặt.
+
+<p align="center">
+  <img src="docs/media/demo.gif" width="880" alt="Demo: khách đỗ xe ô A1 và vào quán, một người khác dắt xe ra, màn quầy reo chuông và cho xem dáng người gửi với người đang dắt">
+  <br><sub>Nửa đầu là <b>cảnh mô phỏng</b> (hình vẽ, không phải camera thật). Nửa sau là <b>giao diện thật</b> chạy với dữ liệu mock.
+  Bản video: <a href="docs/media/demo.mp4">demo.mp4</a>.</sub>
+</p>
+
+Ở Việt Nam, quán cơm, quán cà phê, tiệm tạp hóa thường để xe khách ngay trước cửa mà không đủ tiền thuê bảo vệ.
+Quán thì đã có camera và đầu ghi, nhưng không ai ngồi xem. Dự án này cho camera đó một việc cụ thể:
+nhớ ai đến bằng xe nào, và báo khi người khác dắt xe ấy đi.
 
 > **Trạng thái: thử nghiệm (pre-alpha).** Chưa có quán nào chạy thật lâu dài. API, cấu hình và cơ sở dữ liệu còn đổi.
 > Đừng dùng làm hệ thống an ninh duy nhất.
@@ -30,22 +40,41 @@ Chi tiết từng thành phần: [docs/STATUS.md](docs/STATUS.md). Thiết kế:
 research/  Python: huấn luyện, lượng tử INT8, xuất ONNX, đo đạc (không chạy ở quán)
 ```
 
-## Chạy thử không cần thiết bị
+## Chạy thử trong 5 phút, không cần camera
 
-Cần .NET SDK 10 (xem `global.json`) và Node 22 cho web.
+### Cách 1: xem giao diện với dữ liệu giả (1 phút, chỉ cần Node 22)
+
+```bash
+git clone https://github.com/ttuyen1529/ai-parking-guard-oss.git
+cd ai-parking-guard-oss/web
+npm ci
+npm run dev
+```
+
+Mở <http://localhost:5173/counter?mock=1>, bấm **Bắt đầu trông xe**, rồi dùng thanh **Mô phỏng** ở góc phải dưới:
+**Cảnh báo cứng** (người lạ dắt xe), **Ngoài giờ** (có người vào bãi khi quán đóng cửa), **Rút/cắm camera**, **Chạy thử** (shadow mode)…
+Trang chủ quán ở `/owner?mock=1`, ghép điện thoại nhân viên ở `/pair?mock=1` với mã `123456`.
+
+### Cách 2: chạy cả backend với đầu ghi giả (khoảng 5 phút, cần thêm .NET SDK 10)
 
 ```bash
 dotnet build ApgGuard.slnx
 dotnet test ApgGuard.slnx
-dotnet run --project tools/FakeNvr -- --urls http://127.0.0.1:8650 &   # đầu ghi giả
+dotnet run --project tools/FakeNvr -- --urls http://127.0.0.1:8650 &   # đầu ghi giả phát sự kiện mẫu
 dotnet run --project src/Apg.Edge -- --dev
 curl -s -X POST localhost:8640/api/v1/auth/bootstrap -H 'Content-Type: application/json' -d '{}'   # lấy token chủ quán
 # rồi POST /api/v1/devices {"vendor":"hikvision","host":"127.0.0.1","http_port":8650,"username":"apg","password":"x"}
 ```
 
-Web: `cd web && npm ci && npm run build`, rồi chạy apg-edge với `--Apg:WebRoot=../../web/dist`.
-Thử với camera Ezviz thật: [docs/huong-dan-thu-ezviz.md](docs/huong-dan-thu-ezviz.md).
+Web chạy với edge thật: `cd web && npm ci && npm run build`, rồi chạy apg-edge với `--Apg:WebRoot=../../web/dist`
+(hoặc `npm run dev:edge` khi đang phát triển).
+
+### Cách 3: camera thật
+
+Thử với camera Ezviz: [docs/huong-dan-thu-ezviz.md](docs/huong-dan-thu-ezviz.md).
 Mô hình AI không nằm trong git, xem [research/README.md](research/README.md) để tải và xuất.
+
+GIF ở đầu trang được dựng lại bằng `tools/demo/` (xem [tools/demo/README.md](tools/demo/README.md)).
 
 ## Dùng có trách nhiệm và quyền riêng tư
 
